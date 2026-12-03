@@ -45,7 +45,8 @@
     const recipes=data.recipes.filter(r=>r.output===id&&!r.virtual&&r.inputs.length&&!['Cauldron','Advanced Cauldron','Paradox Cauldron'].includes(r.machine));
     return recipes.map(recipe=>{
       const node={recipe,batches:Math.ceil(units/recipe.quantity-1e-10),children:[]};
-      return estimate({tree:node,complete:true},options).rows[0];
+      const row=estimate({tree:node,complete:true},options).rows[0];
+      return {...row,inputs:recipe.inputs.map(input=>({id:input.id,name:byId.get(input.id)?.name||input.id,perBatch:input.quantity,total:input.quantity*node.batches,unit:byId.get(input.id)?.liquid?'（液量）':'個'}))};
     });
   }
   root.MachinePlanner={factorySpeed,cycleSeconds,estimate,finalRecipes};
