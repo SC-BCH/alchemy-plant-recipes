@@ -12,6 +12,10 @@
   const targets = data.items.filter(x => !x.virtual).sort((a,b) => a.tier-b.tier || (a.target||a.value||0)-(b.target||b.value||0));
   if (!targets.some(x=>x.id === state.target)) state.target = targets.find(x=>x.name.includes('生命'))?.id || targets[0].id;
   try { const saved = JSON.parse(localStorage.getItem('plant-recipes-v1') || 'null'); if(saved && targets.some(x=>x.id===saved.target)){state.target=saved.target;state.mode=saved.mode==='advanced'?'advanced':'normal';state.scope=['plants','derived','all'].includes(saved.scope)?saved.scope:'plants';} } catch {}
+  const sharedParams=new URLSearchParams(location.search);
+  if(targets.some(i=>i.id===sharedParams.get('target'))){state.target=sharedParams.get('target');state.view='intermediate';}
+  const sharedAmount=Number(sharedParams.get('amount'));
+  if(sharedParams.has('amount')&&Number.isInteger(sharedAmount)&&sharedAmount>=1&&sharedAmount<=1000000)state.amount=sharedAmount;
   function save(){try{localStorage.setItem('plant-recipes-v1',JSON.stringify(state, (k,v)=>['result','plan','standardRecipes'].includes(k)?undefined:v));}catch{}}
   function options(){
     const q = $('search').value.trim().toLowerCase();
@@ -81,7 +85,7 @@
     $('route').innerHTML=rootSummary+(!r?'<p class="hint">植物から中間生成物を作るルートも探索しています。左の材料範囲は直接配合に適用します。</p>':'')+nodeHTML(plan.tree)+`<div class="shopping"><h3>必要な原料まとめ</h3><ul>${plan.leaves.map(i=>`<li><span>${esc(i.name||names.get(i.id)?.name||i.id)}${i.plant?'':' <small>補助原料</small>'}</span><b>×${number(i.quantity)}</b></li>`).join('')}</ul></div>`+(plan.warnings?.length?`<p class="hint">${plan.warnings.map(esc).join('<br>')}</p>`:'')+'<p class="hint">数量は製作回数を切り上げて計算。燃料・肥料・設備建設の材料は含みません。'+esc(plan.searchLimit||'')+'</p>';
     $('copy').hidden=false;
   }
-  const amount=$('amount');
+  const amount=$('amount');amount.value=state.amount;
   $('find').addEventListener('click',options);
   $('search').addEventListener('input',options);
   $('target').addEventListener('change',()=>{state.target=$('target').value;refresh();});
