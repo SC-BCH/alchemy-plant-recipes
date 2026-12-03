@@ -26,7 +26,8 @@
   let minutes=24;
   try{const saved=Number(localStorage.getItem('dispatch-production-minutes'));if(Number.isFinite(saved)&&saved>=0.1&&saved<=1440)minutes=saved;}catch{}
   $('production-minutes').value=minutes;
-  function rateMarkup(max){const r=displayRates(max),unit=clock==='game'?'ゲーム内':'実時間';const real=productionRates(max,minutes);return `<p class="clock-label">以下の生産ペース：<strong>${unit}</strong></p><dl class="production-rates"><div><dt>${unit}1時間あたりの生産ペース</dt><dd>${up(r.perHour)} <small>個／${unit}時間</small></dd></div><div><dt>${unit}1分あたりの生産ペース</dt><dd>${up(r.perMinute)} <small>個／${unit}分</small></dd></div><div><dt>${unit}で何秒に1個必要か</dt><dd>${down(r.secondsPerItem)} <small>${unit}秒に1個</small></dd></div></dl><p class="rate-explanation">納品する総数は${fmt(max)}個。実時間${fmt(minutes)}分で作り切る設定です。${clock==='real'?`毎時${up(real.perHour)}個は1時間換算のペースで、納品総数ではありません。`:`実時間では${up(real.perMinute)}個／分のペースです。`}</p>`;}
+  function rateMarkup(max){const r=displayRates(max);return `<dl class="production-rates"><div><dt>1時間あたりの生産ペース</dt><dd>${up(r.perHour)} <small>個／時間</small></dd></div><div><dt>1分あたりの生産ペース</dt><dd>${up(r.perMinute)} <small>個／分</small></dd></div><div><dt>何秒に1個必要か</dt><dd>${down(r.secondsPerItem)} <small>秒に1個</small></dd></div></dl><p class="rate-explanation">納品する総数は${fmt(max)}個。時間の基準は見出し右側の表示をご確認ください。</p>`;}
+
 
 
   let factoryLevel=0;
@@ -44,9 +45,11 @@
   $('dispatch-stage').value=selected;
   $('dispatch-search').value=params.get('item')||'';
   function render(){
-    document.querySelectorAll('[data-clock]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.clock===clock)));
-    const clockName=clock==='game'?'ゲーム内':'実時間';
-    const labels={hour:`生産ペース：個／${clockName}1時間`,minute:`生産ペース：個／${clockName}1分`,seconds:`生産ペース：${clockName}で何秒に1個`};
+    document.querySelectorAll('button[data-clock]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.clock===clock)));
+    const clockName=clock==='game'?'ゲーム時間':'実時間';
+    document.body.dataset.clockView=clock;
+    document.querySelectorAll('.clock-current').forEach(e=>{e.textContent=clockName;e.dataset.clock=clock;});
+    const labels={hour:'生産ペース：個／時間',minute:'生産ペース：個／分',seconds:'生産ペース：何秒に1個'};
     for(const [value,label] of Object.entries(labels))$('dispatch-unit').querySelector(`[value="${value}"]`).textContent=label;
     $('production-basis').textContent=`納品総数はゲーム内1日ごとの数量です。生産ペースの表示は「${clockName}」。設備台数は実稼働${fmt(minutes)}分で納品総数を処理する条件で計算します。基準：ゲーム内1時間＝実時間1分。睡眠で飛ばす時間は稼働時間から除きます。`;
     const stage=stages[selected],q=$('dispatch-search').value.trim().toLowerCase();
@@ -55,17 +58,18 @@
     $('dispatch-multiplier').textContent='基準の'+stage.multiplierPercent+'%（'+(stage.multiplierPercent/100).toLocaleString('ja-JP')+'倍）';
     $('dispatch-stage-summary').innerHTML=`<h2>${selected?'段階'+selected+'：':''}${esc(stage.name)}</h2>`+(selected?`<p>この認定で<strong>${esc(stage.unlocks)}</strong>の契約が解放されます。申請に必要な契約納品：${esc(stage.requiredItem)}を累計${fmt(stage.requiredTotalUnits)}個。</p>`:'<p>包帯のサンプル募集を完了して、最初の購買契約を解放する段階です。数量ボーナスはありません。</p>');
     $('dispatch-count').textContent=contracts.length?`${contracts.length}アイテム中、この段階で解放済みの契約：${contracts.filter(c=>dailyLimit(c,selected)!==null).length}種類`:'一致するアイテムはありません。名前を変えて検索してください。';
-    $('dispatch-cards').innerHTML=contracts.map(c=>{const max=dailyLimit(c,selected),locked=max===null;return `<article class="panel dispatch-card ${locked?'locked':''}"><h3>${esc(c.name)}</h3><p class="daily-total-label">納品総数・上限（ゲーム内1日）</p><div class="limit">${locked?'未解放':fmt(max)+'<small>個／ゲーム内1日</small>'}</div><p>${locked?'解放：段階'+c.unlockStage+' '+esc(stages[c.unlockStage].name):'基準 '+fmt(c.baseDailyUnits)+'個 × '+stage.multiplierPercent+'%'}</p><p>1契約：${fmt(c.unitsPerContract)}個</p>${locked?'':rateMarkup(max)+machineMarkup(c.itemId,max)}${locked?'':`<a href="index.html?target=${encodeURIComponent(c.itemId)}&amount=${max}&minutes=${minutes}&factory=${factoryLevel}#machine-estimate">作成ルート・必要設備数を調べる</a>`}</article>`;}).join('');
+    $('dispatch-cards').innerHTML=contracts.map(c=>{const max=dailyLimit(c,selected),locked=max===null;return `<article class="panel dispatch-card ${locked?'locked':''}"><h3>${esc(c.name)}</h3><p class="daily-total-label">納品総数・上限（1日）</p><div class="limit">${locked?'未解放':fmt(max)+'<small>個／日</small>'}</div><p>${locked?'解放：段階'+c.unlockStage+' '+esc(stages[c.unlockStage].name):'基準 '+fmt(c.baseDailyUnits)+'個 × '+stage.multiplierPercent+'%'}</p><p>1契約：${fmt(c.unitsPerContract)}個</p>${locked?'':rateMarkup(max)+machineMarkup(c.itemId,max)}${locked?'':`<a href="index.html?target=${encodeURIComponent(c.itemId)}&amount=${max}&minutes=${minutes}&factory=${factoryLevel}#machine-estimate">作成ルート・必要設備数を調べる</a>`}</article>`;}).join('');
     $('dispatch-table').querySelector('thead').innerHTML='<tr><th scope="col">アイテム</th>'+stages.map(s=>`<th scope="col" class="${s.stage===selected?'selected':''}"><button data-stage="${s.stage}" aria-pressed="${s.stage===selected}">${s.stage?'段階'+s.stage+'<br>':''}${esc(s.name)}<small>${s.multiplierPercent}%</small></button></th>`).join('')+'</tr>';
     const unit=$('dispatch-unit').value;
-    const unitNames={daily:'最大納品可能数（個／ゲーム内1日）',hour:`生産ペース（個／${clockName}1時間）`,minute:`生産ペース（個／${clockName}1分）`,seconds:`生産ペース（${clockName}で何秒に1個）`};
+    const unitNames={daily:'最大納品可能数（個／日）',hour:'生産ペース（個／時間）',minute:'生産ペース（個／分）',seconds:'生産ペース（何秒に1個）'};
+    $('dispatch-table').dataset.rateUnit=unit;
     $('dispatch-table').querySelector('caption').textContent=unitNames[unit]+(unit==='daily'?'':`・1日あたり実稼働${fmt(minutes)}分`);
     const cell=max=>{if(unit==='daily')return fmt(max);const r=displayRates(max);return unit==='hour'?up(r.perHour):unit==='minute'?up(r.perMinute):down(r.secondsPerItem);};
     $('dispatch-table').querySelector('tbody').innerHTML=contracts.map(c=>`<tr><th scope="row">${esc(c.name)}</th>${stages.map(s=>{const max=dailyLimit(c,s.stage);return `<td class="${s.stage===selected?'selected ':''}${max===null?'unavailable':''}">${max===null?'未解放':cell(max)}</td>`;}).join('')}</tr>`).join('');
     $('dispatch-licenses').innerHTML=data.licenses.map(l=>`<li class="${l.stage===selected?'active':''}"><h3>段階${l.stage}：${esc(l.name)}</h3><p>申請条件：${esc(l.requiredItem)}を契約で累計<strong>${fmt(l.requiredTotalUnits)}個</strong>納品</p><p>新たな契約：<strong>${esc(l.unlocks)}</strong></p><span class="tag">数量ボーナス累計 +${l.cumulativeBonusPoints}% ／ ${l.multiplierPercent}%</span></li>`).join('');
     try{localStorage.setItem('dispatch-stage',String(selected));}catch{}
   }
-  document.querySelectorAll('[data-clock]').forEach(b=>b.addEventListener('click',()=>{clock=b.dataset.clock;try{localStorage.setItem('dispatch-clock',clock);}catch{}render();}));
+  document.querySelectorAll('button[data-clock]').forEach(b=>b.addEventListener('click',()=>{clock=b.dataset.clock;try{localStorage.setItem('dispatch-clock',clock);}catch{}render();}));
   $('dispatch-stage').addEventListener('change',()=>{selected=Number($('dispatch-stage').value);render();});
   $('dispatch-search').addEventListener('input',render);
   $('dispatch-unit').addEventListener('change',render);
