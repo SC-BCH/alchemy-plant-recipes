@@ -16,6 +16,11 @@
   if(targets.some(i=>i.id===sharedParams.get('target'))){state.target=sharedParams.get('target');state.view='intermediate';}
   const sharedAmount=Number(sharedParams.get('amount'));
   if(sharedParams.has('amount')&&Number.isInteger(sharedAmount)&&sharedAmount>=1&&sharedAmount<=1000000)state.amount=sharedAmount;
+  const machineSettings={minutes:24,factoryLevel:0};
+  try{const m=Number(localStorage.getItem('dispatch-production-minutes')),l=Number(localStorage.getItem('machine-factory-level'));if(m>=0.1&&m<=1440)machineSettings.minutes=m;if(Number.isInteger(l)&&l>=0&&l<=99)machineSettings.factoryLevel=l;}catch{}
+  const sharedMinutes=Number(sharedParams.get('minutes')),sharedFactory=Number(sharedParams.get('factory'));
+  if(sharedParams.has('minutes')&&sharedMinutes>=0.1&&sharedMinutes<=1440)machineSettings.minutes=sharedMinutes;
+  if(sharedParams.has('factory')&&Number.isInteger(sharedFactory)&&sharedFactory>=0&&sharedFactory<=99)machineSettings.factoryLevel=sharedFactory;
   function save(){try{localStorage.setItem('plant-recipes-v1',JSON.stringify(state, (k,v)=>['result','plan','standardRecipes'].includes(k)?undefined:v));}catch{}}
   function options(){
     const q = $('search').value.trim().toLowerCase();
@@ -24,7 +29,7 @@
     if(visible.some(i=>i.id===state.target)) $('target').value=state.target;
     else if(visible.length) state.target=visible[0].id;
     $('target').disabled=!visible.length;
-    if(!visible.length){$('target-meta').textContent='一致する生成物がありません';$('recipes').innerHTML='<div class="empty"><h3>名前を変えて探してください</h3><p>日本語名・英語名で検索できます。</p></div>';$('result-title').textContent='検索結果なし';$('route').innerHTML='';$('count').textContent='';$('copy').hidden=true;$('more').hidden=true;state.plan=null;return;}
+    if(!visible.length){$('target-meta').textContent='一致する生成物がありません';$('recipes').innerHTML='<div class="empty"><h3>名前を変えて探してください</h3><p>日本語名・英語名で検索できます。</p></div>';$('result-title').textContent='検索結果なし';$('route').innerHTML='';$('count').textContent='';$('copy').hidden=true;$('more').hidden=true;state.plan=null;$('machine-estimate').innerHTML='';return;}
     refresh();
   }
   function refresh(){
@@ -83,8 +88,23 @@
     state.plan=plan;
     const rootSummary=plan.tree.children?.length?`<div class="final-step"><strong>最後の加工</strong><p>${plan.tree.children.map(n=>esc(n.name)+' ×'+number(n.quantity)).join(' ＋ ')} → ${esc(plan.tree.name)} ×${number(plan.tree.produced||plan.tree.quantity)}</p><span>${esc(plan.tree.machine||'')} · ${plan.complete?'必要な中間材は植物から作れます':'一部の原料ルートは未確認'}</span></div>`:'';
     $('route').innerHTML=rootSummary+(!r?'<p class="hint">植物から中間生成物を作るルートも探索しています。左の材料範囲は直接配合に適用します。</p>':'')+nodeHTML(plan.tree)+`<div class="shopping"><h3>必要な原料まとめ</h3><ul>${plan.leaves.map(i=>`<li><span>${esc(i.name||names.get(i.id)?.name||i.id)}${i.plant?'':' <small>補助原料</small>'}</span><b>×${number(i.quantity)}</b></li>`).join('')}</ul></div>`+(plan.warnings?.length?`<p class="hint">${plan.warnings.map(esc).join('<br>')}</p>`:'')+'<p class="hint">数量は製作回数を切り上げて計算。燃料・肥料・設備建設の材料は含みません。'+esc(plan.searchLimit||'')+'</p>';
-    $('copy').hidden=false;
+    $('copy').hidden=false;renderMachineEstimate();
   }
+  function renderMachineEstimate(){
+    if(!state.plan)return;
+    const e=MachinePlanner.estimate(state.plan,machineSettings);
+    const final=e.rows.filter(r=>r.final),ceil=n=>Math.ceil(n*1000-1e-8)/1000;
+    $('machine-estimate').innerHTML=`<p class="eyebrow">MACHINES REQUIRED</p><h2>選択したルートの必要加工設備</h2><p class="muted">${number(state.amount)}個を実時間${number(e.minutes)}分で処理 · 工場効率Lv.${e.factoryLevel}（速度${number(e.speed*100)}%）</p><div class="equipment-totals"><div><span>最終工程</span><strong>${final.length?final.map(r=>esc(r.machine)+' '+(r.count===null?'未確認':r.count+'台')).join('、'):'加工なし'}</strong></div><div><span>${e.complete?'中間工程を含む加工設備合計':'確認できた加工設備の小計'}</span><strong>${number(e.total)}台</strong></div></div><div class="equipment-groups">${e.groups.map(g=>`<span>${esc(g.machine)} <b>${number(g.count)}台</b></span>`).join('')}</div><div class="equipment-scroll"><table class="equipment-table"><caption>工程別の台数。同じレシピの複数の需要は合算し、異なるレシピは専用ラインとして切り上げます。</caption><thead><tr><th>生成物／設備</th><th>必要生成数</th><th>1台の生産数／分</th><th>理論台数</th><th>必要台数</th></tr></thead><tbody>${e.rows.map(r=>`<tr><th>${esc(r.name)}${r.final?'（最終）':''}<small>${esc(r.machine)}</small></th><td>${number(r.batches*r.quantity)}個</td><td>${r.count===null?'未確認':number(r.perMachinePerMinute)}</td><td>${r.count===null?'未確認':number(ceil(r.theoretical))}</td><td>${r.count===null?'未確認':'<strong>'+number(r.count)+'台</strong>'}</td></tr>`).join('')}</tbody></table></div><p class="hint">原料・燃料が途切れず供給される定常運転の処理能力です。立ち上げ時間、運搬、栽培・肥料・燃料供給設備、建設材料は含みません。副産物の再利用と錬金技術・触媒の生成数補正は未適用。選択したルートによって台数は変わります。</p>${!e.complete?'<p class="error">一部の原料ルートまたは加工時間が未確認です。表示した小計だけでは全体の設備数を確定できません。</p>':''}`;
+  }
+  $('machine-minutes').value=machineSettings.minutes;$('factory-level').value=machineSettings.factoryLevel;
+  function updateMachineSettings(){
+    const m=Number($('machine-minutes').value),l=Number($('factory-level').value);
+    if(!Number.isFinite(m)||m<0.1||m>1440||!Number.isInteger(l)||l<0||l>99){$('machine-settings-error').textContent='実稼働時間は0.1〜1,440分、工場効率は0〜99の整数を入力してください。';return;}
+    $('machine-settings-error').textContent='';machineSettings.minutes=m;machineSettings.factoryLevel=l;
+    try{localStorage.setItem('dispatch-production-minutes',String(m));localStorage.setItem('machine-factory-level',String(l));}catch{}
+    renderMachineEstimate();
+  }
+  $('machine-minutes').addEventListener('input',updateMachineSettings);$('factory-level').addEventListener('input',updateMachineSettings);
   const amount=$('amount');amount.value=state.amount;
   $('find').addEventListener('click',options);
   $('search').addEventListener('input',options);

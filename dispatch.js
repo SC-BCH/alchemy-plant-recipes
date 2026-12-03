@@ -24,6 +24,13 @@
   $('production-minutes').value=minutes;
   function rateMarkup(max){const r=productionRates(max,minutes);return `<dl class="production-rates"><div><dt>必要生産数／1時間</dt><dd>${up(r.perHour)} <small>個／時間</small></dd></div><div><dt>必要生産数／1分</dt><dd>${up(r.perMinute)} <small>個／分</small></dd></div><div><dt>必要生産ペース</dt><dd>${down(r.secondsPerItem)} <small>秒に1個</small></dd></div></dl>`;}
 
+  let factoryLevel=0;
+  try{const l=Number(localStorage.getItem('machine-factory-level'));if(Number.isInteger(l)&&l>=0&&l<=99)factoryLevel=l;}catch{}
+  $('dispatch-factory').value=factoryLevel;
+  function machineMarkup(id,units){
+    const rows=MachinePlanner.finalRecipes(id,units,{minutes,factoryLevel});
+    return `<div class="final-machines"><span>最終工程の設備数（通常加工）</span>${rows.map(r=>`<p><strong>${esc(r.machine)} ${r.count===null?'未確認':fmt(r.count)+'台'}</strong></p>`).join('')}<small>工場効率Lv.${factoryLevel} · 中間材の設備は下のリンクで確認</small></div>`;
+  }
   let selected=5;
   try{const saved=Number(localStorage.getItem('dispatch-stage'));if(localStorage.getItem('dispatch-stage')!==null&&Number.isInteger(saved)&&saved>=0&&saved<=5)selected=saved;}catch{}
   const params=new URLSearchParams(location.search),wanted=Number(params.get('stage'));
@@ -39,7 +46,7 @@
     $('dispatch-multiplier').textContent='基準の'+stage.multiplierPercent+'%（'+(stage.multiplierPercent/100).toLocaleString('ja-JP')+'倍）';
     $('dispatch-stage-summary').innerHTML=`<h2>${selected?'段階'+selected+'：':''}${esc(stage.name)}</h2>`+(selected?`<p>この認定で<strong>${esc(stage.unlocks)}</strong>の契約が解放されます。申請に必要な契約納品：${esc(stage.requiredItem)}を累計${fmt(stage.requiredTotalUnits)}個。</p>`:'<p>包帯のサンプル募集を完了して、最初の購買契約を解放する段階です。数量ボーナスはありません。</p>');
     $('dispatch-count').textContent=contracts.length?`${contracts.length}アイテム中、この段階で解放済みの契約：${contracts.filter(c=>dailyLimit(c,selected)!==null).length}種類`:'一致するアイテムはありません。名前を変えて検索してください。';
-    $('dispatch-cards').innerHTML=contracts.map(c=>{const max=dailyLimit(c,selected),locked=max===null;return `<article class="panel dispatch-card ${locked?'locked':''}"><h3>${esc(c.name)}</h3><div class="limit">${locked?'未解放':fmt(max)+'<small>個／日</small>'}</div><p>${locked?'解放：段階'+c.unlockStage+' '+esc(stages[c.unlockStage].name):'基準 '+fmt(c.baseDailyUnits)+'個 × '+stage.multiplierPercent+'%'}</p><p>1契約：${fmt(c.unitsPerContract)}個</p>${locked?'':rateMarkup(max)}${locked?'':`<a href="index.html?target=${encodeURIComponent(c.itemId)}&amount=${max}">1日分の作成ルートを調べる</a>`}</article>`;}).join('');
+    $('dispatch-cards').innerHTML=contracts.map(c=>{const max=dailyLimit(c,selected),locked=max===null;return `<article class="panel dispatch-card ${locked?'locked':''}"><h3>${esc(c.name)}</h3><div class="limit">${locked?'未解放':fmt(max)+'<small>個／日</small>'}</div><p>${locked?'解放：段階'+c.unlockStage+' '+esc(stages[c.unlockStage].name):'基準 '+fmt(c.baseDailyUnits)+'個 × '+stage.multiplierPercent+'%'}</p><p>1契約：${fmt(c.unitsPerContract)}個</p>${locked?'':rateMarkup(max)+machineMarkup(c.itemId,max)}${locked?'':`<a href="index.html?target=${encodeURIComponent(c.itemId)}&amount=${max}&minutes=${minutes}&factory=${factoryLevel}#machine-estimate">作成ルート・必要設備数を調べる</a>`}</article>`;}).join('');
     $('dispatch-table').querySelector('thead').innerHTML='<tr><th scope="col">アイテム</th>'+stages.map(s=>`<th scope="col" class="${s.stage===selected?'selected':''}"><button data-stage="${s.stage}" aria-pressed="${s.stage===selected}">${s.stage?'段階'+s.stage+'<br>':''}${esc(s.name)}<small>${s.multiplierPercent}%</small></button></th>`).join('')+'</tr>';
     const unit=$('dispatch-unit').value;
     const unitNames={daily:'最大納品可能数（個／ゲーム内1日）',hour:'必要生産数（個／実時間1時間）',minute:'必要生産数（個／実時間1分）',seconds:'必要生産ペース（実時間で何秒に1個）'};
@@ -52,6 +59,7 @@
   $('dispatch-stage').addEventListener('change',()=>{selected=Number($('dispatch-stage').value);render();});
   $('dispatch-search').addEventListener('input',render);
   $('dispatch-unit').addEventListener('change',render);
+  $('dispatch-factory').addEventListener('input',()=>{const l=Number($('dispatch-factory').value);if(!Number.isInteger(l)||l<0||l>99){$('production-error').textContent='工場効率は0〜99の整数で入力してください。';return;}$('production-error').textContent='';factoryLevel=l;try{localStorage.setItem('machine-factory-level',String(l));}catch{}render();});
   $('production-minutes').addEventListener('input',()=>{
     const n=Number($('production-minutes').value);
     if(!Number.isFinite(n)||n<0.1||n>1440){$('production-error').textContent='0.1〜1,440分を入力してください。直前の有効な時間で計算しています。';return;}
