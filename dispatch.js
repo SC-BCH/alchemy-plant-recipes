@@ -35,7 +35,7 @@
   $('dispatch-factory').value=factoryLevel;
   function machineMarkup(id,units){
     const rows=MachinePlanner.finalRecipes(id,units,{minutes,factoryLevel});
-    return `<div class="final-machines"><span>最終工程の設備数（実稼働時間基準）</span>${rows.map(r=>`<p><strong>${esc(r.machine)} ${r.count===null?'未確認':fmt(r.count)+'台'}</strong></p>`).join('')}<small>工場効率Lv.${factoryLevel} · 中間材の設備は下のリンクで確認</small></div>`;
+    return `<div class="final-machines"><span>最終工程の設備数（実稼働時間基準）</span>${rows.map(r=>`<div class="final-process"><p><strong>${esc(r.machine)} ${r.count===null?'未確認':fmt(r.count)+'台'}</strong></p><p class="process-time">加工時間：<strong>${r.effectiveSeconds==null?'未確認':r.effectiveSeconds.toLocaleString('ja-JP',{maximumFractionDigits:6})+'秒／回'}</strong>（実時間）${factoryLevel>0&&r.seconds!=null?'<small>基準 '+fmt(r.seconds)+'秒 → 工場効率補正後</small>':''}</p><p class="process-yield">1回の生成数：${fmt(r.quantity)}個</p></div>`).join('')}<small>工場効率Lv.${factoryLevel} · 中間材の設備は下のリンクで確認</small></div>`;
   }
   let selected=5;
   try{const saved=Number(localStorage.getItem('dispatch-stage'));if(localStorage.getItem('dispatch-stage')!==null&&Number.isInteger(saved)&&saved>=0&&saved<=5)selected=saved;}catch{}
