@@ -132,12 +132,17 @@ def main():
  url=origin+prefix+'factory.html'
  if '--test' in sys.argv and sys.stdin is not None:
   print(url,flush=True);sys.stdin.readline();return
- win=tk.Tk();win.title('BCH Connect   |   Alchemy Factory');win.geometry('430x230');win.configure(bg='#113935')
- tk.Label(win,text='BCH   /   PC連携中',bg='#113935',fg='#9ce6c9',font=('Yu Gothic UI',17,'bold')).pack(pady=10)
- tk.Label(win,text='このPC内だけで動作します。最小化して使えます。',bg='#113935',fg='white').pack()
+ win=tk.Tk();win.title('BCH Connect   |   Alchemy Factory');win.geometry('460x265');win.configure(bg='#ede0bf')
+ style=ttk.Style(win)
+ style.theme_use('clam')
+ style.configure('TButton',background='#3a5881',foreground='#fff0b3',padding=(14,6),font=('Yu Gothic UI',10,'bold'))
+ style.map('TButton',background=[('active','#634024')])
+ tk.Label(win,text='BCH   /   PC連携中',bg='#ede0bf',fg='#74441e',font=('Yu Gothic UI',17,'bold')).pack(pady=10)
+ tk.Label(win,text='このPC内だけで動作します。最小化して使えます。',bg='#ede0bf',fg='#263852').pack()
  ttk.Button(win,text='生産・設備台帳を開く',command=lambda:webbrowser.open(url)).pack(pady=12)
  ttk.Button(win,text='ログイン時の起動設定用フォルダを開く',command=lambda:os.startfile(str(Path(os.environ['APPDATA'])/'Microsoft/Windows/Start Menu/Programs/Startup'))).pack()
- tk.Label(win,text='任意で EXE のショートカットを置いてください。',bg='#113935',fg='white').pack()
+ tk.Label(win,text='任意で EXE のショートカットを置いてください。',bg='#ede0bf',fg='#263852').pack()
  ttk.Button(win,text='連携を終了',command=win.destroy).pack(pady=6)
  win.after(250,lambda:webbrowser.open(url));win.mainloop();server.shutdown();server.server_close()
 if __name__=='__main__':main()
+
