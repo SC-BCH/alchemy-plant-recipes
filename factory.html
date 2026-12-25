@@ -3,7 +3,12 @@
 *{box-sizing:border-box}body{margin:auto;max-width:1340px;padding:30px 4%;background:#101a20;color:#e5eee9;font:15px/1.65 system-ui,"Yu Gothic UI",sans-serif}header,nav,.row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}small,footer,#status,.hint{color:#a5bbb9;font-size:13px}b{color:#edc684;letter-spacing:.13em}h1{margin:3px 0 12px;font-size:26px}h2{font-size:18px}button,input,select,.btn{font:inherit;color:inherit;padding:7px 12px;background:#21353d;border:1px solid #39525a;border-radius:8px;cursor:pointer}button:hover,.btn:hover,tr:hover,button.on,tr.sel{background:#2c4d50}.btn{background:#8ae1c4;color:#10252a;font-weight:bold;padding:12px 24px}nav{justify-content:start;margin:20px 0}button.on{border-color:#8ae1c4;color:#a3f6d9}input{width:126px;cursor:text}#query{width:175px}.cards,.body{display:grid;gap:15px;margin:20px 0;grid-template-columns:repeat(3,1fr)}.body{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:start}section,.card,#drop{border:1px solid #32484e;border-radius:14px;background:#182931;padding:18px}.card strong{display:block;font-size:clamp(18px,2.6vw,30px);font-variant-numeric:tabular-nums}#drop{margin:35px 0;padding:55px 18px;text-align:center;border:2px dashed #4c827d;background:radial-gradient(ellipse at top,#234441,#14242c)}#gallery{display:flex;justify-content:center;gap:9px}#gallery svg{width:min(10vw,65px);height:auto}.scroll{padding:0;overflow:auto;max-height:590px}table{border-collapse:collapse;width:100%;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}th,td{padding:10px;text-align:right;border-bottom:1px solid #30434a}th{position:sticky;top:0;background:#223740;color:#afc7c9}td:first-child,th:first-child{text-align:left}td svg{vertical-align:middle;margin-right:8px}tbody tr{cursor:pointer}#chart{width:100%;display:block}#stocks label{display:inline-grid;margin:4px;font-size:13px}#result{color:#8ae1c4;font-weight:bold}footer{margin-top:25px}a{color:#99ddce}pre{white-space:pre-wrap}#status{overflow-wrap:anywhere}#pick{position:absolute;width:1px;opacity:0}.hint{margin:10px 0}hr{border:0;border-top:1px solid #345059;margin:18px 0} [hidden]{display:none!important}@media(max-width:890px){.body{grid-template-columns:1fr}.cards{gap:6px}.card{padding:9px;font-size:12px}.card strong{font-size:16px}body{padding:16px 3%}}
 .card strong{overflow-wrap:anywhere}#lang{margin-left:auto}#detail{min-width:0}td{font-size:13px}.art{vertical-align:middle;object-fit:contain;margin-right:7px}#gallery img{width:min(10vw,65px);height:auto}#artInfo{margin:10px 0;overflow-wrap:anywhere}html[lang=ja] .english,html[lang=en] .japan{display:none}</style>
 <nav aria-label="工場ツール" style="display:flex;flex-wrap:wrap;gap:12px;padding:12px 4%;background:#123f37;color:white;font:600 14px/1.9 system-ui"><a style="color:#ffd584" href="hub.html">BCH 総合</a><a style="color:white" href="index.html">錬金</a><a style="color:white" href="dispatch.html">出荷</a><a style="color:white" href="factory.html">生産</a><a style="color:white" href="factory.html#equipment">設備</a></nav><header><div><b>BCH　/　ALCHEMY FACTORY</b><h1>みおり組アルケミー雑貨店　生産台帳</h1></div><button id=lang>English</button><button id=open class=btn>セーブを開く</button><input id=pick type=file accept=".sav,.csv"></header>
-<div class=row><button id=watch>自動読み込みを設定</button><button hidden id=again>読み取りを再許可</button><button hidden id=stop>停止・設定解除</button><small id=notice>工場のフォルダを指定すると約10秒ごとに更新を確認します</small></div><small id=mem>SaveGames 内の .sav が並ぶフォルダを選択。手動でファイルを開くと自動更新を解除します。</small><div id=artInfo><button id=artButton><span class=japan>ゲーム画像を読み込む</span><span class=english>Load game icons</span></button> <small id=artState></small><input hidden type=file multiple id=artPick accept=".ucas,.utoc"><small><span class=japan>　同期ツール v3.2 で画像も自動更新</span><span class=english> · Watcher 3.2 syncs icons automatically</span></small><details><summary><span class=japan>手動での画像の読み込み方</span><span class=english>Icon setup</span></summary><span class=japan>Steam の「ローカルファイルを閲覧」から下のフォルダへ。ボタンを押し、Ctrlで2ファイルを同時に選択。画像はこのブラウザ内に保存されます。</span><span class=english>Browse local files in Steam. Click Load game icons and Ctrl-select both files in the following folder. Images are cached locally.</span><br><code>AlchemyFactory / Content / Paks / AlchemyFactory-Windows.utoc + AlchemyFactory-Windows.ucas</code></details></div><div id=status>PC内で解析します。ファイルは送信・変更されません。</div>
+<div class=row><button id=watch>自動読み込みを設定</button><button hidden id=again>読み取りを再許可</button><button hidden id=stop>停止・設定解除</button><small id=notice>工場のフォルダを指定すると約10秒ごとに更新を確認します</small></div><small id=mem>SaveGames 内の .sav が並ぶフォルダを選択。手動でファイルを開くと自動更新を解除します。</small><details id="savPaths" open style="margin:14px 0;padding:12px;border:1px solid #588283;border-radius:12px"><summary style="cursor:pointer"><strong class="japan">.sav の保存先候補（Windows）</strong><strong class="english">Save locations (Windows)</strong></summary>
+<small class="japan">パスをコピーして、フォルダ選択画面のアドレス欄に貼り付け、Enter を押します。候補は標準的な保存先です。</small><small class="english">Copy a suggested path, paste into the folder picker address bar and press Enter.</small>
+<div style="margin:10px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:140px"><b class="japan">ゲーム本体</b><b class="english">Game saves</b><br><code style="overflow-wrap:anywhere;user-select:all">%LOCALAPPDATA%\AlchemyFactory\Saved\SaveGames</code></div><button type="button" class="copySavePath"><span class="japan">コピー</span><span class="english">Copy</span></button></div><div style="margin:10px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:140px"><b class="japan">自動同期 3.2</b><b class="english">Watcher 3.2</b><br><code style="overflow-wrap:anywhere;user-select:all">%USERPROFILE%\BCH-Live</code></div><button type="button" class="copySavePath"><span class="japan">コピー</span><span class="english">Copy</span></button></div><div style="margin:10px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:140px"><b class="japan">旧同期コピー</b><b class="english">Legacy copy</b><br><code style="overflow-wrap:anywhere;user-select:all">%USERPROFILE%\BCH-Analysis\BCH-Live</code></div><button type="button" class="copySavePath"><span class="japan">コピー</span><span class="english">Copy</span></button></div>
+<button id="pickSaves" type="button"><span class="japan">親フォルダから工場を探す</span><span class="english">Find saves in a folder</span></button>
+<small class="japan">選んだ場所とその直下だけを調べます。工場を押すと自動読み込みを開始します。スマホでは端末にコピーした .sav を手動で開いてください。</small><small class="english">Checks the chosen folder and its immediate subfolders. Select a result to start watching. On mobile, open a local .sav manually.</small>
+<div id="saveFeedback" role="status"></div><div id="saveChoices"></div></details><div id=artInfo><button id=artButton><span class=japan>ゲーム画像を読み込む</span><span class=english>Load game icons</span></button> <small id=artState></small><input hidden type=file multiple id=artPick accept=".ucas,.utoc"><small><span class=japan>　同期ツール v3.2 で画像も自動更新</span><span class=english> · Watcher 3.2 syncs icons automatically</span></small><details><summary><span class=japan>手動での画像の読み込み方</span><span class=english>Icon setup</span></summary><span class=japan>Steam の「ローカルファイルを閲覧」から下のフォルダへ。ボタンを押し、Ctrlで2ファイルを同時に選択。画像はこのブラウザ内に保存されます。</span><span class=english>Browse local files in Steam. Click Load game icons and Ctrl-select both files in the following folder. Images are cached locally.</span><br><code>AlchemyFactory / Content / Paks / AlchemyFactory-Windows.utoc + AlchemyFactory-Windows.ucas</code></details></div><div id=status>PC内で解析します。ファイルは送信・変更されません。</div>
 <div id=drop><div id=gallery></div><h2>ここに .sav ファイルをドロップ</h2>販売用アイテム　／　液体の生産・消費　／　聖遺物<p class=hint>Windows のエクスプローラーのアドレス欄に下の場所を貼り付け、対象のセーブを選択してください。</p><code style="overflow-wrap:anywhere">%LOCALAPPDATA%\AlchemyFactory\Saved\SaveGames</code><p class=hint>従来の BCH-1668.csv も読み込めます（11品目のみ）。</p></div>
 <main hidden id=main>
 <nav id=tabs><button>販売用アイテム</button><button>液体・蒸気</button><button>聖遺物</button><button>収支</button></nav>
@@ -1181,6 +1186,44 @@ if(window.showDirectoryPicker){
 
 
 
+for(const btn of document.querySelectorAll('.copySavePath'))btn.onclick=async()=>{
+ const code=btn.parentElement.querySelector('code')
+ try{await navigator.clipboard.writeText(code.textContent);$('saveFeedback').textContent=en?'Path copied':'パスをコピーしました'}
+ catch{const r=document.createRange();r.selectNodeContents(code);const s=getSelection();s.removeAllRanges();s.addRange(r);$('saveFeedback').textContent=en?'Copy the selected text':'選択したパスを手動でコピーしてください'}
+}
+async function listSaveFolders(root){
+ const candidates=[],children=[]
+ let skipped=0
+ async function inspect(handle,top){
+ let latest=null
+ try{for await(const entry of handle.values()){
+ if(entry.kind==='directory'&&top)children.push(entry)
+ if(entry.kind!=='file'||!/[.]sav$/i.test(entry.name))continue
+ try{const file=await entry.getFile();if(!latest||file.lastModified>latest.lastModified)latest=file}catch{skipped++}
+ }}catch{skipped++}
+ if(latest)candidates.push({handle,latest})
+ }
+ await inspect(root,true)
+ for(const sub of children)await inspect(sub,false)
+ return {candidates:candidates.sort((a,b)=>b.latest.lastModified-a.latest.lastModified),skipped}
+}
+$('pickSaves').hidden=!window.showDirectoryPicker
+$('pickSaves').onclick=async()=>{
+ const list=$('saveChoices'),info=$('saveFeedback')
+ try{
+ const root=await showDirectoryPicker({mode:'read',id:'bchsaveparents'})
+ $('pickSaves').disabled=true;list.replaceChildren();info.textContent=en?'Checking…':'確認中…'
+ const {candidates,skipped}=await listSaveFolders(root)
+ info.textContent=(candidates.length?(en?'Newest first':'更新日時が新しい順'):(en?'No .sav files found':'この場所と直下のフォルダに .sav が見つかりません'))+(skipped?(en?' · Some items were inaccessible':'（一部読み取り不可）'):'')
+ for(const {handle,latest} of candidates){
+ const button=document.createElement('button');button.type='button';button.style.cssText='display:block;max-width:100%;white-space:normal;overflow-wrap:anywhere;margin:8px 0;text-align:left'
+ button.textContent=handle.name+' ／ '+latest.name+' ／ '+new Date(latest.lastModified).toLocaleString()
+ button.onclick=()=>{startWatch(handle);cache(handle).catch(()=>$('mem').textContent=en?'Session only':'今回は画面を閉じるまで有効です');list.replaceChildren();info.textContent=handle.name;$('savPaths').open=false}
+ list.append(button)
+ }
+ }catch(e){if(e.name!=='AbortError')info.textContent=en?'Try selecting the save folder directly.':'工場のフォルダを直接選ぶか、セーブを手動で開いてください。'}
+ finally{$('pickSaves').disabled=false}
+}
 initArt()
 
 async function scanMachines(bytes){
