@@ -89,7 +89,7 @@ def bundle(toc,cas,t1,t2):
    for off in (o,o+279,o+size-87520,o+size-21973):
     if off//65536>=u(28):return None
     j=blocks+12*(off//65536);k=u(j)+(b[j+4]<<32);n=u(j+5)&0xffffff
-    if not 0<n<=131072 or len(parts)>500:return None
+    if not 0<n<=131072 or len(parts)>900:return None
     f.seek(k);parts[str(k)]=enc(f.read(n))
  if not parts:return None
  return (str(t1)+'-'+str(t2)+'\n'+json.dumps(dict(index=enc(b),parts=parts,size=cas.stat().st_size,count=len(ids)))).encode()
@@ -132,17 +132,35 @@ def main():
  url=origin+prefix+'factory.html'
  if '--test' in sys.argv and sys.stdin is not None:
   print(url,flush=True);sys.stdin.readline();return
- win=tk.Tk();win.title('BCH Connect   |   Alchemy Factory');win.geometry('460x265');win.configure(bg='#ede0bf')
+ win=tk.Tk();win.title('BCH Connect   |   Alchemy Factory');win.geometry('530x322');win.configure(bg='#ede0bf')
  style=ttk.Style(win)
  style.theme_use('clam')
  style.configure('TButton',background='#3a5881',foreground='#fff0b3',padding=(14,6),font=('Yu Gothic UI',10,'bold'))
  style.map('TButton',background=[('active','#634024')])
- tk.Label(win,text='BCH   /   PC連携中',bg='#ede0bf',fg='#74441e',font=('Yu Gothic UI',17,'bold')).pack(pady=10)
- tk.Label(win,text='このPC内だけで動作します。最小化して使えます。',bg='#ede0bf',fg='#263852').pack()
- ttk.Button(win,text='生産・設備台帳を開く',command=lambda:webbrowser.open(url)).pack(pady=12)
- ttk.Button(win,text='ログイン時の起動設定用フォルダを開く',command=lambda:os.startfile(str(Path(os.environ['APPDATA'])/'Microsoft/Windows/Start Menu/Programs/Startup'))).pack()
- tk.Label(win,text='任意で EXE のショートカットを置いてください。',bg='#ede0bf',fg='#263852').pack()
- ttk.Button(win,text='連携を終了',command=win.destroy).pack(pady=6)
- win.after(250,lambda:webbrowser.open(url));win.mainloop();server.shutdown();server.server_close()
+ state=Path(os.environ['LOCALAPPDATA'])/'BCH-Connect'/'language.txt'
+ try:lang=state.read_text('ascii').strip()
+ except OSError:lang='ja'
+ def change():
+  nonlocal lang
+  lang='en' if lang=='ja' else 'ja'
+  try:
+   state.parent.mkdir(exist_ok=True)
+   state.write_text(lang,encoding='ascii')
+  except OSError:pass
+  update()
+ def openapp():
+  webbrowser.open(url+'?desktopLang='+lang)
+ switch=ttk.Button(win,command=change);switch.pack(anchor='e',padx=12,pady=5)
+ title=tk.Label(win,bg='#ede0bf',fg='#74441e',font=('Yu Gothic UI',17,'bold'));title.pack(pady=5)
+ info=tk.Label(win,bg='#ede0bf',fg='#263852');info.pack()
+ openbutton=ttk.Button(win,command=openapp);openbutton.pack(pady=12)
+ folder=ttk.Button(win,command=lambda:os.startfile(str(Path(os.environ['APPDATA'])/'Microsoft/Windows/Start Menu/Programs/Startup')));folder.pack()
+ hint=tk.Label(win,bg='#ede0bf',fg='#263852');hint.pack()
+ close=ttk.Button(win,command=win.destroy);close.pack(pady=6)
+ def update():
+  for widget,j,e in [(switch,'English','日本語'),(title,'BCH   /   PC連携中','BCH   /   Connected'),(info,'このPC内だけで動作します。最小化して使えます。','Local connection only. You can minimize this window.'),(openbutton,'生産・設備台帳を開く','Open ledgers'),(folder,'ログイン時の起動設定用フォルダを開く','Open Windows Startup folder'),(hint,'任意で EXE のショートカットを置いてください。','Optional: place a shortcut to the EXE in this folder.'),(close,'連携を終了','Disconnect and exit')]:
+   widget.configure(text=e if lang=='en' else j)
+ update()
+ win.after(250,openapp);win.mainloop();server.shutdown();server.server_close()
 if __name__=='__main__':main()
 
