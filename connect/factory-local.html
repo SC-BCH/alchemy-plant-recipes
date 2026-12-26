@@ -28,7 +28,7 @@ body #pcPanel+#xyz{display:none}body #pcPanel~header h1{font-size:17px}body #pcP
 body .dispatch-card{display:block;padding:12px 15px}body .dispatch-card h3{margin:0;line-height:1.4;font-size:19px}body .dispatch-card .limit{font-size:26px;margin:3px 0;line-height:1.25;color:#8b3627}body .dispatch-card .production-rates{padding:0;margin:5px 0;display:block}body .dispatch-card .production-rates div{display:flex;align-items:center;justify-content:space-between;padding:2px 0;gap:4px}body .dispatch-card .production-rates dt{font-size:12px}body .dispatch-card .production-rates dd{margin:0;font-size:15px;color:#285787}body .dispatch-card .rate-explanation{display:none}body .dispatch-card .brief .machine-count{margin:3px 0;color:#233345;font-size:15px}body .dispatch-card>a{margin:5px 0 0;padding:5px 9px;display:block;background:#3a5981;color:#ffe49a;border-radius:6px;text-align:center}body .dispatch-cards{align-items:start;gap:9px}body .dispatch-card details{font-size:13px}body #dispatch-count{margin:3px 0 8px}body #daily-title{font-size:18px}body .dispatch-toolbar label{margin:0}body .dispatch-toolbar select,body .dispatch-toolbar input{min-height:36px;height:36px}
 body:before,body:after{background-size:58px 58px}body .view-tabs button[aria-pressed=true]{color:#ffe18b!important}body #machineList summary{display:flex;align-items:center;gap:8px}body #machineList summary:before{content:"▸";color:#906232}body #machineList details[open] summary:before{content:"▾"}body #machineList summary strong{margin-left:auto;white-space:nowrap}body #machineList details[open]{background:#fff1d5}
 
-</style><style>#localeBCH{margin:0 0 4px auto;padding:4px 10px;line-height:1.2;min-height:33px;background:#f1d99f;color:#253952;font-weight:bold;border:2px solid #a47b47}#lang{display:none!important}html[lang=en] .booknav a{padding-inline:12px}html[lang=en] .booknav a svg{flex-shrink:0}html[lang=en] .production-settings>div{grid-template-columns:1fr auto 80px auto auto 80px}#machineList summary img,#machineList summary svg{width:36px;height:36px;flex-shrink:0}#machineList summary{overflow-wrap:anywhere}#machineList summary strong{margin-left:auto}#machineList small{font-size:11px} @media(max-width:870px){html[lang=en] .booknav a{padding-inline:1px;font-size:12px}html[lang=en] .production-settings>div{grid-template-columns:1fr 100px}html[lang=en] .production-settings fieldset,html[lang=en] .production-settings .time-presets{grid-column:1/-1}#localeBCH{font-size:12px;padding-inline:5px}}@media(max-width:550px){html[lang=en] .booknav a{font-size:10px}html[lang=en] .booknav a:nth-child(5){flex:1.3}html[lang=en] .booknav{width:100%;left:0}html[lang=en] #tabs button{font-size:11px}}body .booknav #localeBCH{display:flex;flex:none;align-self:center;margin:0 0 0 auto;padding:3px;gap:3px;background:#392819;border:2px solid #f8cc72;border-radius:10px;box-shadow:0 2px 5px #1b100ac9,inset 0 0 0 1px #89591d}
+</style><style>#localeBCH{margin:0 0 4px auto;padding:4px 10px;line-height:1.2;min-height:33px;background:#f1d99f;color:#253952;font-weight:bold;border:2px solid #a47b47}#lang{display:none!important}html[lang=en] .booknav a{padding-inline:12px}html[lang=en] .booknav a svg{flex-shrink:0}html[lang=en] .production-settings>div{grid-template-columns:1fr auto 80px auto auto 80px}#machineList summary img,#machineList summary svg{width:36px;height:36px;flex-shrink:0}#machineList summary{overflow-wrap:anywhere}#machineList summary strong{margin-left:auto}#machineList p img,#machineList p svg{width:28px;height:28px;vertical-align:middle}#machineList small{font-size:11px} @media(max-width:870px){html[lang=en] .booknav a{padding-inline:1px;font-size:12px}html[lang=en] .production-settings>div{grid-template-columns:1fr 100px}html[lang=en] .production-settings fieldset,html[lang=en] .production-settings .time-presets{grid-column:1/-1}#localeBCH{font-size:12px;padding-inline:5px}}@media(max-width:550px){html[lang=en] .booknav a{font-size:10px}html[lang=en] .booknav a:nth-child(5){flex:1.3}html[lang=en] .booknav{width:100%;left:0}html[lang=en] #tabs button{font-size:11px}}body .booknav #localeBCH{display:flex;flex:none;align-self:center;margin:0 0 0 auto;padding:3px;gap:3px;background:#392819;border:2px solid #f8cc72;border-radius:10px;box-shadow:0 2px 5px #1b100ac9,inset 0 0 0 1px #89591d}
 body #localeBCH button{display:block;width:auto;min-width:76px;min-height:36px;margin:0;padding:5px 12px;border:1px solid #c49451;border-radius:6px;background:linear-gradient(#fff1ca,#e4c38a);color:#243551;font:bold 15px/1.2 system-ui,sans-serif;cursor:pointer;white-space:nowrap;box-shadow:none;text-shadow:none}
 body #localeBCH button[aria-pressed=true]{background:linear-gradient(#466ca1,#203e6a);border-color:#ffdb76;color:#ffe085}
 body #localeBCH button:hover{filter:brightness(1.12)}body #localeBCH button:focus-visible{outline:3px solid white;outline-offset:1px}
@@ -49,7 +49,7 @@ body #localeBCH button:hover{filter:brightness(1.12)}body #localeBCH button:focu
 <label>期首在庫<input type=number min=0></label><label>期末在庫<input type=number min=0></label><label>外部入庫<input type=number min=0 value=0></label><label>外部出庫<input type=number min=0 value=0></label><p id=result></p></div></section></div><details class="settings"><summary>集計の見方 / Notes</summary><div id=info class=hint></div></details></main>
 
 <section id="equipment" style="padding:18px;border:1px solid #508579;border-radius:12px;margin:20px auto"><h2>設備台帳 <small>試験版</small></h2><details class="settings"><summary>設備の集計について</summary><p>工場の最新セーブと連動します。保存時点の設定数を集計します。稼働実績や日産量は含みません。大型工場では数分かかる場合があります。</p>
-</details><input type="file" accept=".sav" id="machineFile" style="display:block;max-width:100%"><p id="machineStatus" role="status"></p><select id="machineMode"><option>生産品</option><option>種・投入素材</option><option>設備・設置物</option></select> <input id="machineQuery" placeholder="品名・設備を検索" style="max-width:100%"><div id="machineList"></div><details><summary>表示について</summary><small>研磨機・抽出機・苗床は投入別。設備には一時保管データ等を含みます。名称は一部仮訳です。セーブ形式によっては集計漏れが生じます。</small></details></section><footer><details><summary>使い方・ライセンス</summary>非公式ファンツール　·　BCH 3.2　·　画像はローカル読込対応。販売数は店頭分のみ。注文出荷は別集計です。<br>表の行を選択すると日別グラフを表示します。自動更新はページを開いている間、選択フォルダ直下で更新日時が最新の .sav を対象にします。手動で開くと解除されます。セーブ形式の変更により読み取り不能になる場合があります。自分のセーブのみを使用してください。<p>GPL-3.0-or-later / <a href="https://github.com/SnosMe/ooz-wasm">ooz-wasm 2.0.0 · Alexander Drozdov（ソース）</a>　展開ライブラリを単一HTMLに統合。画面と集計コードはこのHTML内に収録。</p><pre>                    GNU GENERAL PUBLIC LICENSE
+</details><input type="file" accept=".sav" id="machineFile" style="display:block;max-width:100%"><div><button type="button" id="machineArtButton"><span class="japan">ゲーム画像を読み込む</span><span class="english">Load game icons</span></button> <small id="machineCoverage"></small></div><p id="machineStatus" role="status"></p><select id="machineMode"><option>生産品</option><option>種・投入素材</option><option>設備・設置物</option></select> <input id="machineQuery" placeholder="品名・設備を検索" style="max-width:100%"><div id="machineList"></div><details><summary>表示について</summary><small>研磨機・抽出機・苗床は投入別。設備には一時保管データ等を含みます。名称は一部仮訳です。セーブ形式によっては集計漏れが生じます。</small></details></section><footer><details><summary>使い方・ライセンス</summary>非公式ファンツール　·　BCH 3.2　·　画像はローカル読込対応。販売数は店頭分のみ。注文出荷は別集計です。<br>表の行を選択すると日別グラフを表示します。自動更新はページを開いている間、選択フォルダ直下で更新日時が最新の .sav を対象にします。手動で開くと解除されます。セーブ形式の変更により読み取り不能になる場合があります。自分のセーブのみを使用してください。<p>GPL-3.0-or-later / <a href="https://github.com/SnosMe/ooz-wasm">ooz-wasm 2.0.0 · Alexander Drozdov（ソース）</a>　展開ライブラリを単一HTMLに統合。画面と集計コードはこのHTML内に収録。</p><pre>                    GNU GENERAL PUBLIC LICENSE
                        Version 3, 29 June 2007
 
  Copyright (C) 2007 Free Software Foundation, Inc. &lt;https://fsf.org/>
@@ -880,13 +880,14 @@ function saveFinance(){
  let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lines.join('\r\n')],{type:'text/csv'}));a.download='BCH-finance-'+start+'-'+end+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
 }
 const $=id=>document.getElementById(id),fmt=x=>x==null?'—':x.toLocaleString('ja-JP',{maximumFractionDigits:1}),esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
-const iconFiles={"Ruby":"T_UI_Ruby","Sapphire":"T_UI_Sapphire","Emerald":"T_UI_Emerald","LargeWoodGear":"T_UI_LargeWoodenGear","Mortar":"T_UI_Mortar","LinenRope":"T_UI_FlaxRope","WoodGear":"T_UI_SmallWoodenGear","Nails":"T_UI_Nails","HealingPotion":"T_UI_HealingPotion","Linen":"T_UI_Linen","Bandage":"T_UI_Bandage","WoodPulley":"T_UI_WoodPulley","Clay":"T_UI_Clay","Brick":"T_UI_Brick","LinseedOil":"T_UI_LinseedOil","FruitWine":"T_UI_FruitWine","Limewater":"T_UI_Limewater","Glass":"T_UI_Glass","Soap":"T_UI_Soap","VitalityPotion":"T_UI_VitalityPotion","WhisperingFields":"T_UI_WhisperingFields","Turquoise":"T_UI_Turquoise","Jupiter":"T_UI_Jupiter","SteelGear":"T_UI_SteelGear","ManaPotion":"T_UI_ManaPotion","Salt":"T_UI_Salt","SaltWater":"T_UI_SaltWater","CopperBearing":"T_UI_CopperBearing","BronzeRivet":"T_UI_BronzeRivet","BlackPowder":"T_UI_Gunpowder","GrowthPotion":"T_UI_GrowthPotion","PocketWatch":"T_UI_PocketWatch","Malachite":"T_UI_Malachite","Saturn":"T_UI_Saturn","Mars":"T_UI_Mars","Diamond2":"T_UI_FlawlessDiamond","StrangeTide":"T_UI_StrangeTide","LavenderEssentialOil":"T_UI_LavenderEssentialOil","Brandy":"T_UI_Brandy","SulfuricAcid":"T_UI_SulfuricAcid","Topaz":"T_UI_Topaz","BlastPotion":"T_UI_BlastPotion","PerfumedSoap":"T_UI_PerfumedSoap","Venus":"T_UI_Venus","STEAM":"T_UI_steam","LavenderDream":"T_UI_LavenderDream","Obsidian":"T_UI_Obsidian","SilverAmulet":"T_UI_SilverAmulet","Mercury":"T_UI_Quicksilver","AquaVitae":"T_UI_AquaVitae","LapisLazuli":"T_UI_LapisLazuli","MercuryP":"T_UI_Mercury","PanaceaElixir":"T_UI_PanaceaElixir","WorldTreeVintage":"T_UI_WorldtreeVintage","Crown":"T_UI_Crown","FairyTear":"T_UI_FairyTear","MoonTear":"T_UI_MoonTear","MoonlitSoap":"T_UI_MoonlitSoap","Luna":"T_UI_Luna","AlchemistSigh":"T_UI_AlchemistSigh","Sol":"T_UI_Sol","IronAmulet":"T_UI_IronAmulet","FineBandage":"T_UI_FineBandage","CopperAmulet":"T_UI_CopperAmulet","Amethyst":"T_UI_Amethyst","CharismaPotion":"T_UI_CharismaPotion","InvisbilityPotion":"T_UI_InvisbilityPotion","Salve":"T_UI_Salve","WoodAcid":"T_UI_WoodAcid","GentianNectar":"T_UI_GentianNectar","ShopEntrance":"T_UI_ShopEntrance","LargeStand":"T_UI_LargeStand1","Hopper":"T_UI_Hopper","MetalContainer":"T_UI_MetalContainer","Processor":"T_UI_Processor","TrackStart":"T_UI_WagonLaunchStation","Cannon":"T_UI_Cannon","SmartHopper":"T_UI_AdvancedHopper","Candle":"T_UI_Candle","SmallContainer_Side":"T_UI_SmallContainer","SteamHeater":"T_UI_SteamHeater","Cauldron":"T_UI_Cauldron","AdvancedCauldron":"T_UI_Cauldron_3","AutoNursery":"T_UI_AutoSeedNursery","Portal_AlchGuild":"T_UI_AlchGuildPortal","SmallContainer_Vert_Sym":"T_UI_SmallContainer","ArcaneProcessor":"T_UI_AetherProcessor","catapult":"T_UI_Catapult","BounceShroom":"T_UI_BounceShroom","JunkBarrel":"T_UI_JunkBarrel","MiniWorldTree":"T_UI__MiniWorldTree","Portal_Bank":"T_UI_BankPortal","Kiln":"T_UI_Kiln","AdvancedAthanor":"T_UI_AdvancedAthanor","Assembler":"T_UI_Assembler","AdvancedAlembic":"T_UI_AdvancedAlembic","Alembic":"T_UI_Alembic","AdvancedBlender":"T_UI_AdvancedBlender","ParadoxCrucible":"T_UI_ParadoxCrucible","StackableCrucible":"T_UI_StackableCrucible","EnhancedGrinder":"T_UI_GrinderThree","Extractor":"T_UI_Extractor","StoneStove":"T_UI_StoneStove","SteamBoiler":"T_UI_SteamBoiler","AdvancedBlender_Sym":"T_UI_AdvancedBlender","SmallContainer_Vert":"T_UI_SmallContainer","Assembler_Sym":"T_UI_Assembler","AdvancedAlembic_Sym":"T_UI_AdvancedAlembic","SphereFlask":"T_UI_SphereFlask","AdvancedShaper":"T_UI_MediumShaper","KnowledgeAltar":"T_UI_LoreShrine","WoodContainer":"T_UI_WoodContainer","CheckoutTable":"T_UI_CheckoutTable","AutoCheckout":"T_UI_CashRegister","ThermalExtractor":"T_UI_ThermalExtractor","ConicalFlask":"T_UI_ConicalFlask","BrewBarrel":"T_UI_BrewBarrel","TrackDownloaderSym":"T_UI_WagonUnloader","TrackUploaderSym":"T_UI_WagonLoader","TrackEnd":"T_UI_WagonReceivingStation","Processor_Sym":"T_UI_Processor","Blender":"T_UI_Blender","Crucible":"T_UI_Crucible","TrackDownloader":"T_UI_WagonUnloader","TrackUploader":"T_UI_WagonLoader","LiftWagonDownloaderSym":"T_UI_LiftWagonDownloader","LiftWagonUploaderSym":"T_UI_LiftWagonUploader","ShrinkMachine":"T_UI_ShrinkMachine","TrackTransferSym":"T_UI_WagonTransferStation","PotionStand":"T_UI_PotionStand","GrandPortal":"T_UI_GrandPortal","JewelryStand":"T_UI_JewelryStand","MediumStand":"T_UI_MediumStand1","CandleHanging":"T_UI_Candle_Hanging","Shaper":"T_UI_SmallShaper","WoodContainer_Vert":"T_UI_WoodContainer","AetherShaper":"T_UI_LargeShaper","Workbench":"T_UI_WorkBench","Cart":"T_UI_Trolley","Catalyst1":"T_UI_UnstableCatalyst","Catalyst2":"T_UI_FertileCatalyst","Catalyst3":"T_UI_ResonantCatalyst","Catalyst4":"T_UI_EternalCatalyst","Chamomile":"T_UI_Chamomile","Coal":"T_UI_Coal","Coke":"T_UI_Coke","CopperPowder":"T_UI_CopperPowder","CopperPowder2":"T_UI_CopperPowder_2","Crystal1":"T_UI_FracturedCrystal","Crystal2":"T_UI_RoughCrystal","Crystal3":"T_UI_PolishedCrystal","Diamond1":"T_UI_RadiantDiamond","Diamond3":"T_UI_PerfectDiamond","FairyDust":"T_UI_FairyDust","Flax":"T_UI_Flax","Gentian":"T_UI_Gentian","GloomSpores":"T_UI_GloomSpores","GoldCoin":"T_UI_GoldCoin","GoldIngot_Alt":"T_UI_GoldIngot","IronIngot":"T_UI_IronIngot","IronSand":"T_UI_IronSand","Lavender":"T_UI_Lavender","LinenThread":"T_UI_LinenThread","Mors":"T_UI_MorsEssence","PhilosopherStone":"T_UI_PhilosopherStone","Quicklime":"T_UI_QuickLime","QuicklimePowder":"T_UI_QuicklimePowder","Redcurrant":"T_UI_Redcurrant","Sage":"T_UI_Sage","Shard1":"T_UI_CrudeShard","Shard2":"T_UI_ChippedShard","Shard3":"T_UI_DullShard","SilverIngot_Alt":"T_UI_SilverIngot","SilverPowder":"T_UI_SilverPowder","SilverPowder2":"T_UI_SilverPowder_1","SilverPowder3":"T_UI_SilverPowder_2","StarDust":"T_UI_StarDust","Stone":"T_UI_Stone","Sulfur":"T_UI_Sulfur","Vitae":"T_UI_VitaeEssence","WoodBoard":"T_UI_WoodBoard","WorldTreeLeaf":"T_UI_YggdrasillLeaf","Belt":"T_UI_Belt","Pipe":"T_UI_Pipe","ChamomileSeed":"T_UI_ChamomileSeedBag","FlaxSeed":"T_UI_FlaxSeedBag","GentianSeed":"T_UI_GentianSeedBag","LavenderSeed":"T_UI_LavenderSeedBag","RedcurrantSeed":"T_UI_RedcurrantSeedBag","SageSeed":"T_UI_SageSeedBag","Flask_Output":"T_UI_Outputflask","TableSaw":"T_UI_TableSaw","PortalSigil":"T_UI_PortalSigil","AdPortalSigil":"T_UI_GrandPortalSigil","GelatinousGridlock":"T_UI_GelatinousGridlock","CashRegister":"T_UI_CashRegister","Wood":"T_UI_Wood","Limestone":"T_UI_Limestone","IronOre":"T_UI_IronOre","Pyrite":"T_UI_PyriteOre","RockSalt":"T_UI_RockSalt","CoalOre":"T_UI_CoalOre","RottenLog":"T_UI_RottenLog","QuartzOre":"T_UI_QuartzOre","Meteorite":"T_UI_Meteorite","WorldTreeSeed":"T_UI_YggdrasillSeed"}
+const iconFiles={"LiftUploader":"T_UI_LiftCargoUploader","LiftDownloader":"T_UI_LiftCargoDownloader","Splitter_Vert":"T_UI_VerticalSplitter","Ruby":"T_UI_Ruby","Sapphire":"T_UI_Sapphire","Emerald":"T_UI_Emerald","LargeWoodGear":"T_UI_LargeWoodenGear","Mortar":"T_UI_Mortar","LinenRope":"T_UI_FlaxRope","WoodGear":"T_UI_SmallWoodenGear","Nails":"T_UI_Nails","HealingPotion":"T_UI_HealingPotion","Linen":"T_UI_Linen","Bandage":"T_UI_Bandage","WoodPulley":"T_UI_WoodPulley","Clay":"T_UI_Clay","Brick":"T_UI_Brick","LinseedOil":"T_UI_LinseedOil","FruitWine":"T_UI_FruitWine","Limewater":"T_UI_Limewater","Glass":"T_UI_Glass","Soap":"T_UI_Soap","VitalityPotion":"T_UI_VitalityPotion","WhisperingFields":"T_UI_WhisperingFields","Turquoise":"T_UI_Turquoise","Jupiter":"T_UI_Jupiter","SteelGear":"T_UI_SteelGear","ManaPotion":"T_UI_ManaPotion","Salt":"T_UI_Salt","SaltWater":"T_UI_SaltWater","CopperBearing":"T_UI_CopperBearing","BronzeRivet":"T_UI_BronzeRivet","BlackPowder":"T_UI_Gunpowder","GrowthPotion":"T_UI_GrowthPotion","PocketWatch":"T_UI_PocketWatch","Malachite":"T_UI_Malachite","Saturn":"T_UI_Saturn","Mars":"T_UI_Mars","Diamond2":"T_UI_FlawlessDiamond","StrangeTide":"T_UI_StrangeTide","LavenderEssentialOil":"T_UI_LavenderEssentialOil","Brandy":"T_UI_Brandy","SulfuricAcid":"T_UI_SulfuricAcid","Topaz":"T_UI_Topaz","BlastPotion":"T_UI_BlastPotion","PerfumedSoap":"T_UI_PerfumedSoap","Venus":"T_UI_Venus","STEAM":"T_UI_steam","LavenderDream":"T_UI_LavenderDream","Obsidian":"T_UI_Obsidian","SilverAmulet":"T_UI_SilverAmulet","Mercury":"T_UI_Quicksilver","AquaVitae":"T_UI_AquaVitae","LapisLazuli":"T_UI_LapisLazuli","MercuryP":"T_UI_Mercury","PanaceaElixir":"T_UI_PanaceaElixir","WorldTreeVintage":"T_UI_WorldtreeVintage","Crown":"T_UI_Crown","FairyTear":"T_UI_FairyTear","MoonTear":"T_UI_MoonTear","MoonlitSoap":"T_UI_MoonlitSoap","Luna":"T_UI_Luna","AlchemistSigh":"T_UI_AlchemistSigh","Sol":"T_UI_Sol","IronAmulet":"T_UI_IronAmulet","FineBandage":"T_UI_FineBandage","CopperAmulet":"T_UI_CopperAmulet","Amethyst":"T_UI_Amethyst","CharismaPotion":"T_UI_CharismaPotion","InvisbilityPotion":"T_UI_InvisbilityPotion","Salve":"T_UI_Salve","WoodAcid":"T_UI_WoodAcid","GentianNectar":"T_UI_GentianNectar","ShopEntrance":"T_UI_ShopEntrance","LargeStand":"T_UI_LargeStand1","Hopper":"T_UI_Hopper","MetalContainer":"T_UI_MetalContainer","Processor":"T_UI_Processor","TrackStart":"T_UI_WagonLaunchStation","Cannon":"T_UI_Cannon","SmartHopper":"T_UI_AdvancedHopper","Candle":"T_UI_Candle","SmallContainer_Side":"T_UI_SmallContainer","SteamHeater":"T_UI_SteamHeater","Cauldron":"T_UI_Cauldron","AdvancedCauldron":"T_UI_Cauldron_3","AutoNursery":"T_UI_AutoSeedNursery","Portal_AlchGuild":"T_UI_AlchGuildPortal","SmallContainer_Vert_Sym":"T_UI_SmallContainer","ArcaneProcessor":"T_UI_AetherProcessor","catapult":"T_UI_Catapult","BounceShroom":"T_UI_BounceShroom","JunkBarrel":"T_UI_JunkBarrel","MiniWorldTree":"T_UI__MiniWorldTree","Portal_Bank":"T_UI_BankPortal","Kiln":"T_UI_Kiln","AdvancedAthanor":"T_UI_AdvancedAthanor","Assembler":"T_UI_Assembler","AdvancedAlembic":"T_UI_AdvancedAlembic","Alembic":"T_UI_Alembic","AdvancedBlender":"T_UI_AdvancedBlender","ParadoxCrucible":"T_UI_ParadoxCrucible","StackableCrucible":"T_UI_StackableCrucible","EnhancedGrinder":"T_UI_GrinderThree","Extractor":"T_UI_Extractor","StoneStove":"T_UI_StoneStove","SteamBoiler":"T_UI_SteamBoiler","AdvancedBlender_Sym":"T_UI_AdvancedBlender","SmallContainer_Vert":"T_UI_SmallContainer","Assembler_Sym":"T_UI_Assembler","AdvancedAlembic_Sym":"T_UI_AdvancedAlembic","SphereFlask":"T_UI_SphereFlask","AdvancedShaper":"T_UI_MediumShaper","KnowledgeAltar":"T_UI_LoreShrine","WoodContainer":"T_UI_WoodContainer","CheckoutTable":"T_UI_CheckoutTable","AutoCheckout":"T_UI_CashRegister","ThermalExtractor":"T_UI_ThermalExtractor","ConicalFlask":"T_UI_ConicalFlask","BrewBarrel":"T_UI_BrewBarrel","TrackDownloaderSym":"T_UI_WagonUnloader","TrackUploaderSym":"T_UI_WagonLoader","TrackEnd":"T_UI_WagonReceivingStation","Processor_Sym":"T_UI_Processor","Blender":"T_UI_Blender","Crucible":"T_UI_Crucible","TrackDownloader":"T_UI_WagonUnloader","TrackUploader":"T_UI_WagonLoader","LiftWagonDownloaderSym":"T_UI_LiftWagonDownloader","LiftWagonUploaderSym":"T_UI_LiftWagonUploader","ShrinkMachine":"T_UI_ShrinkMachine","TrackTransferSym":"T_UI_WagonTransferStation","PotionStand":"T_UI_PotionStand","GrandPortal":"T_UI_GrandPortal","JewelryStand":"T_UI_JewelryStand","MediumStand":"T_UI_MediumStand1","CandleHanging":"T_UI_Candle_Hanging","Shaper":"T_UI_SmallShaper","WoodContainer_Vert":"T_UI_WoodContainer","AetherShaper":"T_UI_LargeShaper","Workbench":"T_UI_WorkBench","Cart":"T_UI_Trolley","Catalyst1":"T_UI_UnstableCatalyst","Catalyst2":"T_UI_FertileCatalyst","Catalyst3":"T_UI_ResonantCatalyst","Catalyst4":"T_UI_EternalCatalyst","Chamomile":"T_UI_Chamomile","Coal":"T_UI_Coal","Coke":"T_UI_Coke","CopperPowder":"T_UI_CopperPowder","CopperPowder2":"T_UI_CopperPowder_2","Crystal1":"T_UI_FracturedCrystal","Crystal2":"T_UI_RoughCrystal","Crystal3":"T_UI_PolishedCrystal","Diamond1":"T_UI_RadiantDiamond","Diamond3":"T_UI_PerfectDiamond","FairyDust":"T_UI_FairyDust","Flax":"T_UI_Flax","Gentian":"T_UI_Gentian","GloomSpores":"T_UI_GloomSpores","GoldCoin":"T_UI_GoldCoin","GoldIngot_Alt":"T_UI_GoldIngot","IronIngot":"T_UI_IronIngot","IronSand":"T_UI_IronSand","Lavender":"T_UI_Lavender","LinenThread":"T_UI_LinenThread","Mors":"T_UI_MorsEssence","PhilosopherStone":"T_UI_PhilosopherStone","Quicklime":"T_UI_QuickLime","QuicklimePowder":"T_UI_QuicklimePowder","Redcurrant":"T_UI_Redcurrant","Sage":"T_UI_Sage","Shard1":"T_UI_CrudeShard","Shard2":"T_UI_ChippedShard","Shard3":"T_UI_DullShard","SilverIngot_Alt":"T_UI_SilverIngot","SilverPowder":"T_UI_SilverPowder","SilverPowder2":"T_UI_SilverPowder_1","SilverPowder3":"T_UI_SilverPowder_2","StarDust":"T_UI_StarDust","Stone":"T_UI_Stone","Sulfur":"T_UI_Sulfur","Vitae":"T_UI_VitaeEssence","WoodBoard":"T_UI_WoodBoard","WorldTreeLeaf":"T_UI_YggdrasillLeaf","Belt":"T_UI_Belt","Pipe":"T_UI_Pipe","ChamomileSeed":"T_UI_ChamomileSeedBag","FlaxSeed":"T_UI_FlaxSeedBag","GentianSeed":"T_UI_GentianSeedBag","LavenderSeed":"T_UI_LavenderSeedBag","RedcurrantSeed":"T_UI_RedcurrantSeedBag","SageSeed":"T_UI_SageSeedBag","Flask_Output":"T_UI_Outputflask","TableSaw":"T_UI_TableSaw","PortalSigil":"T_UI_PortalSigil","AdPortalSigil":"T_UI_GrandPortalSigil","GelatinousGridlock":"T_UI_GelatinousGridlock","CashRegister":"T_UI_CashRegister","Wood":"T_UI_Wood","Limestone":"T_UI_Limestone","IronOre":"T_UI_IronOre","Pyrite":"T_UI_PyriteOre","RockSalt":"T_UI_RockSalt","CoalOre":"T_UI_CoalOre","RottenLog":"T_UI_RottenLog","QuartzOre":"T_UI_QuartzOre","Meteorite":"T_UI_Meteorite","WorldTreeSeed":"T_UI_YggdrasillSeed"}
 let gameImages=/*LOCAL_ART*/{},artRev=0
 function artStatus(message){
+ if(message)$('machineCoverage').textContent=message;else machineCoverage()
  const n=Object.keys(gameImages).length
  $('artState').textContent=message||(n?(en?'Game icons · ':'ゲーム画像　')+n+' / '+Object.keys(iconFiles).length:(en?'Built-in symbols · choose game files for game icons':'現在は簡易表示。ゲーム画像を使うにはファイルを選択'))
 }
-function refreshIcons(){
+function refreshIcons(){machineCoverage();
  document.querySelectorAll('[data-art]').forEach(el=>{let k=el.dataset.art;if(Object.hasOwn(gameImages,k))el.outerHTML=icon(k)})
  artStatus()
 }
@@ -949,7 +950,7 @@ function icon(k){
 }
 function symbolArt(k){
  if(/Ingot/.test(k))return '<svg viewBox="0 0 40 40" width="40" height="40" role="img" aria-label="Metal"><path d="M3 24 9 12 29 7 37 18 36 24 14 33Z" fill="#546474" stroke="#233952"/><path d="M9 12 29 7 33 13 13 20Z" fill="#d7e0ea"/><path d="M13 20 33 13 36 24 14 33Z" fill="#879aac"/></svg>'
- if(!iconFiles[k]&&k)return '<svg width="38" height="38" viewBox="0 0 40 40" role="img" aria-label="Symbol"><path d="M20 2 36 11V29L20 38 4 29V11Z" fill="#435b79" stroke="#bc9257" stroke-width="2"/><text x="20" y="26" text-anchor="middle" font-size="16" fill="#ffdfa0">'+esc(label(k).slice(0,1))+'</text></svg>'
+ if(k&&!Object.hasOwn(iconFiles,k))return '<svg width="38" height="38" viewBox="0 0 40 40" role="img" aria-label="Symbol"><path d="M20 2 36 11V29L20 38 4 29V11Z" fill="#435b79" stroke="#bc9257" stroke-width="2"/><text x="20" y="26" text-anchor="middle" font-size="16" fill="#ffdfa0">'+esc(label(k).slice(0,1))+'</text></svg>'
 
 
  const marks={FairyTear:'✧',MoonTear:'☽',Brandy:'B',FruitWine:'F',AquaVitae:'A',SaltWater:'Na',Mercury:'Hg',LinseedOil:'L',SulfuricAcid:'S',LavenderEssentialOil:'✿',Limewater:'Ca',WoodAcid:'W',PanaceaElixir:'✚',GrowthPotion:'↟',HealingPotion:'♡',BlastPotion:'✷',ManaPotion:'⟳',VitalityPotion:'ϟ',WhisperingFields:'W',AlchemistSigh:'A',StrangeTide:'S',WorldTreeVintage:'♣',LavenderDream:'✿'}
@@ -1155,7 +1156,7 @@ if(!data.rows.length)throw Error('記録がありません')
 legacy=csv;rows=data.rows;sold=[...new Set(rows.flatMap(r=>Object.keys(r).filter(k=>r[k][1]>0)))]
 $('day').max=$('day').value=rows.length;$('drop').hidden=true;$('main').hidden=false;$('tabs').children[2].click()
 $('status').textContent=name+'　／　'+rows.length+' 日分　'+(csv?'旧CSV・11品目のみ':'PC内で読込済み')+(data.warnings?'　読取不完全 '+data.warnings+' 件（該当値は集計対象外）':'')}
-async function read(file){if(!file)return;pcPause();stop();$('status').textContent='読み込み中…';try{if(file.size>250000000)throw Error('250MB以内のファイルを選択してください');loadBytes(new Uint8Array(await file.arrayBuffer()),file.name)}catch(e){$('status').textContent='読込失敗　'+e.message;$('main').hidden=true;$('drop').hidden=false}}
+async function read(file){if(!file)return;pcPause();stop();const rid=++readGen;queueMachines(null);$('status').textContent='読み込み中…';try{if(file.size>250000000)throw Error('250MB以内のファイルを選択してください');const bytes=new Uint8Array(await file.arrayBuffer());if(rid!==readGen)return;queueMachines(/\.csv$/i.test(file.name)?null:bytes,file.name);loadBytes(bytes,file.name)}catch(e){if(rid!==readGen)return;if(!pendingMachines&&!machinesBCH.length&&!$('machineStatus').textContent)$('machineStatus').textContent=e.message;$('status').textContent='読込失敗　'+e.message;$('main').hidden=true;$('drop').hidden=false}}
 $('open').onclick=()=>$('pick').click()
 $('pick').onchange=e=>{read(e.target.files[0]);e.target.value=''}
 document.ondragover=e=>e.preventDefault();document.ondrop=e=>{e.preventDefault();read(e.dataTransfer.files[0])}
@@ -1213,7 +1214,7 @@ async function scan(){
  let bytes=new Uint8Array(await f.arrayBuffer())
  if(id!==rev)return
  let old=+$('day').value,follow=old===rows.length,prev=tab,sel=selected,q=$('query').value
- loadBytes(bytes,f.name)
+ queueMachines(bytes,f.name);loadBytes(bytes,f.name)
  if(token){tab=prev;selected=sel;$('query').value=q;if(!follow)$('day').value=Math.min(old,rows.length);render()}
  token=stamp;msg('自動更新中　'+handle.name+'　保存 '+new Date(f.lastModified).toLocaleString())
  }catch(e){if(id===rev)msg('更新待ち　'+e.message+'（再試行します）')}finally{busy=false}}
@@ -1269,7 +1270,7 @@ $('pickSaves').onclick=async()=>{
 }
 initArt()
 
-async function scanMachines(bytes,gen=pcGen){
+async function scanMachines(bytes,gen=pcGen,job){
 const head=ascii(bytes.subarray(0,8192)),view=new DataView(bytes.buffer,bytes.byteOffset,bytes.length)
 let pos=head.indexOf('\xb7\xcf\xd5P')+17,last=new Uint8Array(),found=new Map,readSize=0
 if(pos<17||!head.includes('CHAF'))throw Error('セーブ形式を確認してください')
@@ -1278,6 +1279,7 @@ while(pos+16<bytes.length){
  if(!a||!c||pos+16+c>bytes.length)break
  if(a>105000000||(readSize+=a)>1600000000)throw Error('解析上限を超えました')
  if(gen!==pcGen)throw Error('cancel')
+ if(job!==undefined&&job!==machineGen)return []
  $('machineStatus').textContent='解析中　'+Math.floor(100*pos/bytes.length)+'% 読込済み'
  await new Promise(done=>setTimeout(done,1))
  const part=decompress(bytes.subarray(pos+16,pos+16+c),a);pos+=20+c
@@ -1308,8 +1310,33 @@ return [...found.values()]
 }
 
 const labelsBCH=jpNames
-let machinesBCH=[]
+let machinesBCH=[], pendingMachines=null, machineGen=0, readGen=0
+function machineCoverage(){
+ const ids=new Set(Array.from($('machineList').querySelectorAll('summary [data-art]'),el=>el.dataset.art))
+ const n=[...ids].filter(x=>Object.hasOwn(gameImages,x)).length
+ $('machineCoverage').textContent=ids.size?(en?'Game icons ':'ゲーム画像 ')+n+' / '+ids.size+(ids.size>n?(en?' · Symbols for the rest':'　残りは簡易表示'):''):''
+}
+$('machineArtButton').onclick=()=>$('artButton').click()
+function queueMachines(bytes,name){
+ machineGen++;pendingMachines=bytes?{bytes,name}:null
+ machinesBCH=[];if(!bytes||location.hash!=='#equipment'){$('machineList').replaceChildren();machineCoverage()}
+ $('machineStatus').textContent=''
+ if(location.hash==='#equipment')runMachines()
+}
+async function runMachines(){
+ if(!pendingMachines)return
+ const {bytes,name}=pendingMachines,id=machineGen;pendingMachines=null
+ try{
+ const list=await scanMachines(bytes,undefined,id)
+ if(id!==machineGen)return
+ if(!list.length)throw Error(en?'No equipment records':'対応する設備記録が見つかりません')
+ machinesBCH=list
+ $('machineStatus').textContent=name+' ／ '+(en?'Equipment and objects ':'設備・設置物等 ')+list.length.toLocaleString()
+ renderMachines()
+ }catch(e){if(id===machineGen){$('machineList').replaceChildren();machineCoverage();$('machineStatus').textContent=(en?'Read failed · ':'解析できませんでした。')+e.message}}
+}
 function renderMachines(){
+ const opened=new Set(Array.from($('machineList').querySelectorAll('details[open]'),d=>d.dataset.key))
  const mode=$('machineMode').selectedIndex,term=$('machineQuery').value.trim().toLowerCase(),groups=new Map
  const label=k=>k?((en?enNames:jpNames)[k]||k):(en?'Not recorded':'未取得')
  for(let [id,b,v] of machinesBCH){
@@ -1318,23 +1345,14 @@ function renderMachines(){
  if(!groups.has(k))groups.set(k,{n:0,lines:new Map})
  let g=groups.get(k);g.n++;g.lines.set(key,(g.lines.get(key)||0)+1)
  }
- $('machineList').innerHTML=Array.from(groups).sort((a,b)=>b[1].n-a[1].n).filter(([k,g])=>[k,...g.lines.keys()].some(x=>[x,enNames[x],jpNames[x]].join(' ').toLowerCase().includes(term))).map(([k,g])=>'<details style="padding:10px;border-bottom:1px solid #508579"><summary style="cursor:pointer">'+icon(k)+' '+esc(label(k))+'　<strong>'+g.n.toLocaleString()+(mode===2?'件':'基')+'</strong></summary>'+Array.from(g.lines,([x,n])=>'<p>'+esc(label(x))+'　'+n+' <small>'+esc(x)+'</small></p>').join('')+'</details>').join('')||'該当なし'
+ $('machineList').innerHTML=Array.from(groups).sort((a,b)=>b[1].n-a[1].n).filter(([k,g])=>[k,...g.lines.keys()].some(x=>[x,enNames[x],jpNames[x]].join(' ').toLowerCase().includes(term))).map(([k,g])=>'<details data-key="'+esc(k)+'" '+(opened.has(k)?'open':'')+' style="padding:10px;border-bottom:1px solid #508579"><summary style="cursor:pointer">'+icon(k)+' '+esc(label(k))+'　<strong>'+g.n.toLocaleString()+(mode===2?'件':'基')+'</strong></summary>'+Array.from(g.lines,([x,n])=>'<p>'+(x&&x!=='None'?icon(x)+' ':'')+esc(label(x))+'　'+n+'</p>').join('')+'</details>').join('')||(en?'No matches':'該当なし')
+ machineCoverage()
 }
 $('machineMode').onchange=$('machineQuery').oninput=renderMachines
-$('machineFile').onchange=async e=>{
- const input=e.target,f=input.files[0];if(!f)return
- input.disabled=true;machinesBCH=[];$('machineList').textContent=''
- try{
- if(f.size>250000000)throw Error('250 MB 以下のセーブを選択してください')
- machinesBCH=await scanMachines(new Uint8Array(await f.arrayBuffer()))
- if(!machinesBCH.length)throw Error('対応する設備記録が見つかりません')
- $('machineStatus').textContent=f.name+' ／ 設備・設置物等 '+machinesBCH.length.toLocaleString()+' 件　行を開くと内訳を表示'
- renderMachines()
- }catch(err){$('machineStatus').textContent='解析できませんでした。'+err.message}
- finally{input.disabled=false;input.value=''}
-}
+$('machineFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)read(f)}
 function bookView(){
 const eq=location.hash==='#equipment'
+if(eq){machineCoverage();runMachines()}
 document.body.classList.toggle('showMachines',eq)
 document.querySelectorAll('.booknav a').forEach((a,i)=>{if(i===(eq?4:3))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})
 window.scrollTo(0,0)
@@ -1342,7 +1360,7 @@ window.scrollTo(0,0)
 addEventListener('hashchange',bookView);bookView()
 let pcOn=true,pcBusy=false,pcWorld='',pcLast='',pcGen=0,pcIcon='',pcArtBusy=false,pcArtTime=0
 const pcNote=t=>$('pcInfo').textContent=t
-function pcReset(){pcGen++;pcLast='';$('main').hidden=true;$('drop').hidden=false;$('status').textContent='';machinesBCH=[];$('machineList').replaceChildren();$('machineStatus').textContent=''}
+function pcReset(){readGen++;machineGen++;pendingMachines=null;pcGen++;pcLast='';$('main').hidden=true;$('drop').hidden=false;$('status').textContent='';machinesBCH=[];$('machineList').replaceChildren();$('machineStatus').textContent=''}
 function pcPause(){
  pcOn=false;pcGen++;$('pcPause').textContent='自動連携を再開';pcNote('自動連携を停止中')
 }
@@ -1356,7 +1374,7 @@ async function pcIcons(){
  const r=await fetch('art')
  if(r.status!==200)throw Error()
  const file=await r.blob(),sig=await file.slice(0,64).text()
- if(sig!==pcIcon){artSyncKey='';await receiveIcons(new File([file],'BCH-images.bch'),rev);pcIcon=sig;if(machinesBCH.length)renderMachines()}
+ if(sig!==pcIcon){artSyncKey='';await receiveIcons(new File([file],'BCH-images.bch'),rev);pcIcon=sig}
  }catch{artStatus('画像の自動取得待ち・手動読込も可能です')}finally{pcArtBusy=false}
 }
 async function tickPC(){
@@ -1386,7 +1404,6 @@ async function tickPC(){
  let dailyOK=false
  try{loadBytes(bytes,w.name);dailyOK=true;if(tab)tab.click()}catch(err){$('main').hidden=true;$('status').textContent='日次集計を取得できません　'+err.message}
  
- machinesBCH=[];$('machineList').replaceChildren()
  pcNote('設備を解析中　'+title)
  try{
  const list=await scanMachines(bytes,generation)
@@ -1395,7 +1412,7 @@ async function tickPC(){
  machinesBCH=list;renderMachines()
  $('machineStatus').textContent=title+' ／ 設備・設置物等 '+list.length.toLocaleString()+' 件'
  pcLast=w.id;pcNote((dailyOK?'連携中　':'設備のみ更新　')+title)
- }catch{if(generation===pcGen){$('machineStatus').textContent='設備集計に失敗しました。次回の保存で再試行します。';pcLast=w.id;pcNote((dailyOK?'生産台帳のみ更新　':'解析できません　')+title)}}
+ }catch{if(generation===pcGen){machinesBCH=[];$('machineList').replaceChildren();machineCoverage();$('machineStatus').textContent='設備集計に失敗しました。次回の保存で再試行します。';pcLast=w.id;pcNote((dailyOK?'生産台帳のみ更新　':'解析できません　')+title)}}
  }catch(err){if(generation===pcGen)pcNote('更新待ち ・ BCH Connect の起動とセーブを確認してください。5秒後に再試行します。')}
  finally{pcBusy=false;if(pcGen!==generation&&pcOn)tickPC()}
 }
