@@ -75,19 +75,23 @@
     if(!state.result.recipes.length){$('recipes').innerHTML='<div class="empty"><h3>直接の配合候補はありません</h3><p>右の作成ルートで、植物の加工や中間生成物を使う方法を確認できます。材料の範囲や設備を変更すると、直接の配合が見つかる場合もあります。</p></div>';$('more').hidden=true;return;}
     $('more').hidden=state.result.recipes.length>=state.result.total;
     const result=state.result;
-    $('recipes').innerHTML=result.recipes.map((r,index)=>`<button class="recipe ${index===state.selected?'selected':''}" data-recipe="${index}" aria-pressed="${index===state.selected}"><span class="recipe-head"><b>配合 ${index+1}</b><span>作成ルートを表示</span></span><span class="ingredients">${r.inputs.map(input=>`<span class="ingredient">${esc(names.get(input.id)?.name||input.id)}${input.quantity>1?` ×${number(input.quantity)}`:''}</span>`).join('<span class="plus">＋</span>')}</span><p class="recipe-foot">材料値 ${number(r.value)} · 生成数 ${number(r.quantity)}個／回</p></button>`).join('');
-  }
-  function nodeHTML(node,depth=0){
-    if(depth>18)return '';
-    const children=node.children || [];
-    return `<div class="route-node"><strong>${esc(node.name || names.get(node.id)?.name || node.id)} <span>×${number(node.quantity)}</span></strong><small>${esc(node.machine?machine(node.machine):(names.get(node.id)?.plant?'栽培・採取する植物':'手配が必要な原料'))}${node.batches?` · ${number(node.batches)}回`:''}${node.status==='unresolved'?' · 作成ルート未確認':''}</small>${children.length?`<div class="route-children">${children.map(n=>nodeHTML(n,depth+1)).join('')}</div>`:''}</div>`;
+    $('recipes').innerHTML=result.recipes.map((r,index)=>`<button class="recipe ${index===state.selected?'selected':''}" data-recipe="${index}" aria-pressed="${index===state.selected}"><span class="recipe-head"><b>配合 ${index+1}</b><span>${index===state.selected?'✓ 選択中':'作成ルートを表示'}</span></span><span class="ingredients">${r.inputs.map(input=>`<span class="ingredient">${esc(names.get(input.id)?.name||input.id)}${input.quantity>1?` ×${number(input.quantity)}`:''}</span>`).join('<span class="plus">＋</span>')}</span><p class="recipe-foot">材料値 ${number(r.value)} · 生成数 ${number(r.quantity)}個／回</p></button>`).join('');
   }
   function renderRoute(){
     const r=state.view==='kiln'?state.result?.recipes[state.selected]:state.standardRecipes?.[state.standardIndex];
     const plan=engine.plan(state.target,state.amount,r||null,{mode:state.mode});
     state.plan=plan;
-    const rootSummary=plan.tree.children?.length?`<div class="final-step"><strong>最後の加工</strong><p>${plan.tree.children.map(n=>esc(n.name)+' ×'+number(n.quantity)).join(' ＋ ')} → ${esc(plan.tree.name)} ×${number(plan.tree.produced||plan.tree.quantity)}</p><span>${esc(plan.tree.machine||'')} · ${plan.complete?'必要な中間材は植物から作れます':'一部の原料ルートは未確認'}</span></div>`:'';
-    $('route').innerHTML=rootSummary+(!r?'<p class="hint">植物から中間生成物を作るルートも探索しています。左の材料範囲は直接配合に適用します。</p>':'')+nodeHTML(plan.tree)+`<div class="shopping"><h3>必要な原料まとめ</h3><ul>${plan.leaves.map(i=>`<li><span>${esc(i.name||names.get(i.id)?.name||i.id)}${i.plant?'':' <small>補助原料</small>'}</span><b>×${number(i.quantity)}</b></li>`).join('')}</ul></div>`+(plan.warnings?.length?`<p class="hint">${plan.warnings.map(esc).join('<br>')}</p>`:'')+'<p class="hint">数量は製作回数を切り上げて計算。燃料・肥料・設備建設の材料は含みません。'+esc(plan.searchLimit||'')+'</p>';
+    const part=n=>esc(n.name||names.get(n.id)?.name||n.id)+' <b>×'+number(n.quantity)+'</b>';
+    const supplies=plan.leaves.map(n=>'<li>'+part(n)+(n.plant?'':' <small>補助原料</small>')+'</li>').join('');
+    const flow=plan.steps.map((s,i)=>{
+      const final=i===plan.steps.length-1;
+      return '<li class="stage'+(final?' finish':'')+'"><div class="stageTop"><b class="stepNo">'+(i+1)+'</b><strong>'+esc(machine(s.machine))+'</strong><span>'+number(s.batches)+'回</span>'+(final?'<em>最終工程</em>':'')+'</div><div class="stageLine"><div class="from">'+s.inputs.map(n=>'<span>'+part(n)+'</span>').join('<i>＋</i>')+'</div><span class="stepArrow" aria-hidden="true">→</span><div class="to">'+part(s)+(s.quantity>s.needed?'<small>余り '+number(s.quantity-s.needed)+'</small>':'')+'</div></div></li>';
+    }).join('');
+    $('route').innerHTML='<div class="supply"><h3>必要な原料まとめ</h3><ul>'+supplies+'</ul></div>'+
+      (plan.complete?'':'<p class="unresolved">一部の原料ルートは未確認</p>')+
+      (flow?'<ol class="flow">'+flow+'</ol>':'<p class="hint">'+(plan.complete?'栽培・採取する植物':'作成ルート未確認')+'</p>')+
+      (plan.warnings?.length?'<p class="hint">'+plan.warnings.map(esc).join('<br>')+'</p>':'')+
+      '<details class="calcInfo"><summary>数量の計算方法</summary><p class="hint">数量は製作回数を切り上げて計算。燃料・肥料・設備建設の材料は含みません。'+esc(plan.searchLimit||'')+'</p></details>';
     $('copy').hidden=false;renderMachineEstimate();
   }
   function renderMachineEstimate(){
@@ -121,7 +125,7 @@
     if(standard){state.standardIndex=Number(standard.dataset.standard);renderRecipes();renderRoute();return;}
     const b=e.target.closest('[data-recipe]');if(!b)return;state.selected=Number(b.dataset.recipe);renderRecipes();renderRoute();});
   $('more').addEventListener('click',()=>{state.limit+=50;const selected=state.selected;state.result=engine.findRecipes(state.target,{mode:state.mode,scope:state.scope,limit:state.limit});state.selected=selected;renderRecipes();});
-  $('copy').addEventListener('click',()=>{const p=state.plan;if(!p)return;const lines=[`${names.get(state.target).name} ×${state.amount}`,state.mode==='normal'?'錬金窯':'高性能錬金窯',''];function walk(n,level=0){lines.push('  '.repeat(level)+`${n.name||n.id} ×${number(n.quantity)}${n.machine?` (${machine(n.machine)})`:''}`);(n.children||[]).forEach(c=>walk(c,level+1));}walk(p.tree);lines.push('','必要な原料',...p.leaves.map(n=>`${n.name||n.id} ×${number(n.quantity)}`),'','燃料・肥料・設備建設材料は含まない',`データ: ${data.metadata.gameVersion} / ${data.metadata.source}`);const url=URL.createObjectURL(new Blob([window.bchText(lines.join('\n'))],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=`${names.get(state.target).name}-作成ルート.txt`;a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);});
+  $('copy').addEventListener('click',()=>{const p=state.plan;if(!p)return;const lines=[`${names.get(state.target).name} ×${state.amount}`,state.mode==='normal'?'錬金窯':'高性能錬金窯',''];const part=n=>(n.name||n.id)+' ×'+number(n.quantity);lines.push(...p.steps.map((s,i)=>(i+1)+'. '+machine(s.machine)+' ×'+number(s.batches)+'  '+s.inputs.map(part).join(' + ')+' → '+part(s)+(s.quantity>s.needed?' (余り '+number(s.quantity-s.needed)+')':'')));lines.push('','必要な原料',...p.leaves.map(n=>`${n.name||n.id} ×${number(n.quantity)}`),'','燃料・肥料・設備建設材料は含まない',`データ: ${data.metadata.gameVersion} / ${data.metadata.source}`);const url=URL.createObjectURL(new Blob([window.bchText(lines.join('\n'))],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=`${names.get(state.target).name}-作成ルート.txt`;a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);});
   const meta=data.metadata;document.querySelector('.sources').insertAdjacentHTML('beforeend',`<p>参照データ：ゲーム ${esc(meta.gameVersion)} ／ DB v${esc(meta.datasetVersion)}（${esc(meta.sourceDate)}）。取得日 ${esc(meta.retrievedDate)}。<a href="${esc(meta.source)}" target="_blank" rel="noopener">データ出典</a> · <a href="${esc(meta.guideSource)}" target="_blank" rel="noopener">錬金窯の計算ルール</a><br>ゲームの更新により配合が変わる場合があります。植物由来は通常加工で植物から作れる素材を指します。種・肥料・燃料の調達条件は判定に含みません。</p>`);
   options();
 })();
