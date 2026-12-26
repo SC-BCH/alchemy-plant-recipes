@@ -1079,7 +1079,7 @@ window.RECIPE_DATA = {
     },
     {
       "id": "Cart",
-      "name": "トロッコ",
+      "name": "ワゴン",
       "gameId": 418,
       "value": 75,
       "target": null,
