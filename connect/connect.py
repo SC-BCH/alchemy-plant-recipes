@@ -86,7 +86,7 @@ def bundle(toc,cas,t1,t2):
    if u(j) not in ids or u(j+8)>=cnt:continue
    j=u(20)+cnt*12+10*u(j+8);o=big(j);size=big(j+5)
    if size<87520:continue
-   for off in (o,o+279,o+size-87520,o+size-21973):
+   for off in (list(range(o,o+size,65536))+[o+size-1] if size==262661 else (o,o+279,o+size-87520,o+size-21973)):
     if off//65536>=u(28):return None
     j=blocks+12*(off//65536);k=u(j)+(b[j+4]<<32);n=u(j+5)&0xffffff
     if not 0<n<=131072 or len(parts)>900:return None
