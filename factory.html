@@ -64,7 +64,7 @@ body .body>*{min-width:0}
 <label>期首在庫<input type=number min=0></label><label>期末在庫<input type=number min=0></label><label>外部入庫<input type=number min=0 value=0></label><label>外部出庫<input type=number min=0 value=0></label><p id=result></p></div></section></div><details class="settings"><summary>集計の見方 / Notes</summary><div id=info class=hint></div></details></main>
 
 <section id="equipment" style="padding:18px;border:1px solid #508579;border-radius:12px;margin:20px auto"><h2>設備台帳 <small>試験版</small></h2><details class="settings"><summary>設備の集計について</summary><p>設備用に .sav を選択してください。保存時点の設定数を集計します。稼働実績や日産量は含みません。大型工場では数分かかる場合があります。</p>
-</details><input type="file" accept=".sav" id="machineFile" style="display:block;max-width:100%"><div><button type="button" id="machineArtButton"><span class="japan">ゲーム画像を読み込む</span><span class="english">Load game icons</span></button> <small id="machineCoverage"></small></div><p id="machineStatus" role="status"></p><select id="machineMode"><option>生産品</option><option>種・投入素材</option><option>設備・設置物</option></select> <input id="machineQuery" placeholder="品名・設備を検索" style="max-width:100%"> <span id="machineOrder"></span><div id="machineList"></div><details><summary>表示について</summary><small>研磨機・抽出機・苗床は投入別。設備には一時保管データ等を含みます。名称は一部仮訳です。セーブ形式によっては集計漏れが生じます。</small></details></section><footer><details><summary>使い方・ライセンス</summary>非公式ファンツール　·　BCH 3.2　·　画像はローカル読込対応。販売数は店頭分のみ。注文出荷は別集計です。<br>表の行を選択すると日別グラフを表示します。自動更新はページを開いている間、選択フォルダ直下で更新日時が最新の .sav を対象にします。手動で開くと解除されます。セーブ形式の変更により読み取り不能になる場合があります。自分のセーブのみを使用してください。<p>GPL-3.0-or-later / <a href="https://github.com/SnosMe/ooz-wasm">ooz-wasm 2.0.0 · Alexander Drozdov（ソース）</a>　展開ライブラリを単一HTMLに統合。画面と集計コードはこのHTML内に収録。</p><pre>                    GNU GENERAL PUBLIC LICENSE
+</details><input type="file" accept=".sav" id="machineFile" style="display:block;max-width:100%"><div><button type="button" id="machineArtButton"><span class="japan">ゲーム画像を読み込む</span><span class="english">Load game icons</span></button> <small id="machineCoverage"></small></div><p id="machineStatus" role="status"></p><select id="machineMode"><option>生産品</option><option>種・投入素材</option><option>設備・設置物</option></select> <input id="machineQuery" placeholder="品名・設備を検索" style="max-width:100%"> <span id="machineOrder"></span><button id="forgetEq" type="button"><span class="japan">設備の保存履歴を消す</span><span class="english">Clear saved summary</span></button><div id="machineList"></div><details><summary>表示について</summary><small>研磨機・抽出機・苗床は投入別。設備には一時保管データ等を含みます。名称は一部仮訳です。セーブ形式によっては集計漏れが生じます。</small></details></section><footer><details><summary>使い方・ライセンス</summary>非公式ファンツール　·　BCH 3.2　·　画像はローカル読込対応。販売数は店頭分のみ。注文出荷は別集計です。<br>表の行を選択すると日別グラフを表示します。自動更新はページを開いている間、選択フォルダ直下で更新日時が最新の .sav を対象にします。手動で開くと解除されます。セーブ形式の変更により読み取り不能になる場合があります。自分のセーブのみを使用してください。<p>GPL-3.0-or-later / <a href="https://github.com/SnosMe/ooz-wasm">ooz-wasm 2.0.0 · Alexander Drozdov（ソース）</a>　展開ライブラリを単一HTMLに統合。画面と集計コードはこのHTML内に収録。</p><pre>                    GNU GENERAL PUBLIC LICENSE
                        Version 3, 29 June 2007
 
  Copyright (C) 2007 Free Software Foundation, Inc. &lt;https://fsf.org/>
@@ -820,7 +820,10 @@ const types=['雑貨','装飾・宝石','ポーション','飲料','その他']
 const groups=['LargeWoodGear Mortar LinenRope WoodGear Nails Linen Bandage WoodPulley Brick Glass Soap SteelGear Salt CopperBearing BronzeRivet BlackPowder PerfumedSoap MoonlitSoap FineBandage','Ruby Sapphire Emerald Turquoise PocketWatch Malachite Diamond2 Topaz Obsidian SilverAmulet LapisLazuli Crown IronAmulet CopperAmulet Amethyst','HealingPotion VitalityPotion ManaPotion GrowthPotion BlastPotion PanaceaElixir CharismaPotion InvisbilityPotion Salve','WhisperingFields StrangeTide LavenderDream WorldTreeVintage AlchemistSigh'].map(x=>x.split(' '))
 const group=k=>types[groups.findIndex(g=>g.includes(k))]||'その他'
 
-function ascii(bytes){let out='';for(let i=0;i<bytes.length;i+=16384)out+=String.fromCharCode(...bytes.subarray(i,i+16384));return out}
+const fastDecode=new TextDecoder('utf-16le',{ignoreBOM:true})
+function ascii(bytes){
+ if(bytes.length>8192){let result='';for(let i=0;i<bytes.length;i+=524288)result+=fastDecode.decode(new Uint16Array(bytes.subarray(i,i+524288)));return result}
+ let out='';for(let i=0;i<bytes.length;i+=16384)out+=String.fromCharCode(...bytes.subarray(i,i+16384));return out}
 function val(s,i){return (s.charCodeAt(i)|s.charCodeAt(i+1)<<8|s.charCodeAt(i+2)<<16|s.charCodeAt(i+3)<<24)>>>0}
 function parse(bytes){
 const head=ascii(bytes.subarray(0,8192)),u=i=>new DataView(bytes.buffer,bytes.byteOffset).getUint32(i,true)
@@ -1247,7 +1250,7 @@ if(!data.rows.length)throw Error('記録がありません')
 dailyName=name;dailyWarn=data.warnings;legacy=csv;rows=data.rows;dailySave();sold=[...new Set(rows.flatMap(r=>Object.keys(r).filter(k=>r[k][1]>0)))]
 $('day').max=$('day').value=rows.length;$('drop').hidden=true;$('main').hidden=false;$('tabs').children[2].click()
 $('status').textContent=name+'　／　'+rows.length+' 日分　'+(csv?'旧CSV・11品目のみ':'PC内で読込済み')+(data.warnings?'　読取不完全 '+data.warnings+' 件（該当値は集計対象外）':'')}
-async function read(file){if(!file)return;stop();const rid=++readGen;queueMachines(null);$('status').textContent='読み込み中…';try{if(file.size>250000000)throw Error('250MB以内のファイルを選択してください');const bytes=new Uint8Array(await file.arrayBuffer());if(rid!==readGen)return;queueMachines(/\.csv$/i.test(file.name)?null:bytes,file.name);loadBytes(bytes,file.name)}catch(e){if(rid!==readGen)return;if(!pendingMachines&&!machinesBCH.length&&!$('machineStatus').textContent)$('machineStatus').textContent=e.message;$('status').textContent='読込失敗　'+e.message;$('main').hidden=true;$('drop').hidden=false}}
+async function read(file){if(!file)return;stop();const rid=++readGen;machineGen++;epoch++;$('status').textContent='読み込み中…';try{if(file.size>250000000)throw Error('250MB以内のファイルを選択してください');const bytes=new Uint8Array(await file.arrayBuffer());if(rid!==readGen)return;queueMachines(/\.csv$/i.test(file.name)?null:bytes,file.name);loadBytes(bytes,file.name)}catch(e){if(rid!==readGen)return;if(!pendingMachines&&!machinesBCH.length&&!$('machineStatus').textContent)$('machineStatus').textContent=e.message;$('status').textContent='読込失敗　'+e.message;$('main').hidden=true;$('drop').hidden=false}}
 $('open').onclick=()=>$('pick').click()
 $('pick').onchange=e=>{read(e.target.files[0]);e.target.value=''}
 document.ondragover=e=>e.preventDefault();document.ondrop=e=>{e.preventDefault();read(e.dataTransfer.files[0])}
@@ -1304,12 +1307,19 @@ async function scan(){
  msg('最新のセーブを読み込み中…')
  let bytes=new Uint8Array(await f.arrayBuffer())
  if(id!==rev)return
+ await restored
+ if(id!==rev)return
+ if(!token&&rows.length&&machinesBCH.length&&saved('digest')&&saved('digest')===await signature(bytes)){
+  if(id!==rev)return
+  token=stamp;msg('自動更新中　'+handle.name+'　確認 '+new Date().toLocaleTimeString());return
+ }
+ if(id!==rev)return
  let wasLoaded=!!rows.length,old=+$('day').value,follow=old===rows.length,prev=tab,sel=selected,q=$('query').value
  queueMachines(bytes,f.name);loadBytes(bytes,f.name)
  if(token||wasLoaded){tab=prev;selected=sel;$('query').value=q;if(!follow)$('day').value=Math.min(old,rows.length);render()}
  token=stamp;msg('自動更新中　'+handle.name+'　保存 '+new Date(f.lastModified).toLocaleString())
  }catch(e){if(id===rev)msg('更新待ち　'+e.message+'（再試行します）')}finally{busy=false}}
-function startWatch(h){window.bchPaused=false;rev++;dir=h;token='';mode(true);scan()}
+function startWatch(h){window.bchPaused=false;readGen++;machineGen++;rev++;dir=h;token='';mode(true);scan()}
 $('stop').onclick=stop
 $('again').onclick=async()=>{try{let h=dir;if(await h.requestPermission({mode:'read'})==='granted'&&dir===h){$('again').hidden=true;scan()}}catch{msg('フォルダを選び直してください')}}
 $('watch').onclick=async()=>{try{let h=await showDirectoryPicker({mode:'read',id:'bchfactory'});startWatch(h);cache(h).catch(()=>$('mem').textContent='今回は画面を閉じるまで有効です')}catch(e){if(e.name!=='AbortError')msg('選択できません。手動でセーブを開いてください。')}}
@@ -1361,34 +1371,75 @@ $('pickSaves').onclick=async()=>{
 }
 initArt()
 
+const equipmentKey='bch.eq17'
+function compactEquipment(list){
+ const m=new Map()
+ for(const [,b,v] of list){const key=JSON.stringify([b,v]);m.set(key,(m.get(key)||0)+1)}
+ return [...m]
+}
+function expandEquipment(pairs){
+ const list=[]
+ for(const [key,n] of pairs){
+ const [b,v]=JSON.parse(key)
+ if(!Number.isInteger(n)||n<1||list.length+n>1000000||!/^\w{1,96}$/.test(b)||!/^\w{0,80}$/.test(v))throw Error('Invalid summary')
+ for(let j=0;j<n;j++)list.push([0,b,v])
+ }
+ return list
+}
+function readSnapshot(key=equipmentKey){
+ try{return JSON.parse(localStorage.getItem(key))}catch{return null}
+}
+function storeSnapshot(data,key=equipmentKey){
+ try{localStorage.setItem(key,JSON.stringify(data))}catch{}
+}
+async function signature(bytes){
+ try{return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).join('.')}catch{return ''}
+}
+function presentSnapshot(name,list){
+ machinesBCH=list;renderMachines()
+ $('machineStatus').textContent=name+' ／ '+list.length.toLocaleString()+(en?' objects · restored':' 件　前回の集計')
+}
+
+
 async function scanMachines(bytes,gen,job){
 const head=ascii(bytes.subarray(0,8192)),view=new DataView(bytes.buffer,bytes.byteOffset,bytes.length)
-let pos=head.indexOf('\xb7\xcf\xd5P')+17,last='',found=new Map,readSize=0
+let pos=head.indexOf('\xb7\xcf\xd5P')+17,yieldAt=0,last=new Uint8Array(),found=new Map,readSize=0
 if(pos<17||!head.includes('CHAF'))throw Error('セーブ形式を確認してください')
 while(pos+16<bytes.length){
  const a=view.getUint32(pos,true),c=view.getUint32(pos+8,true)
  if(!a||!c||pos+16+c>bytes.length)break
  if(a>105000000||(readSize+=a)>1600000000)throw Error('解析上限を超えました')
+ 
  if(job!==undefined&&job!==machineGen)return []
- $('machineStatus').textContent='解析中　'+Math.floor(100*pos/bytes.length)+'% 読込済み';await new Promise(done=>setTimeout(done,1));const part=ascii(decompress(bytes.subarray(pos+16,pos+16+c),a));pos+=20+c
- let n=val(part,0),q=4
+ if(performance.now()>=yieldAt){yieldAt=performance.now()+55; $('machineStatus').textContent='解析中　'+Math.floor(100*pos/bytes.length)+'% 読込済み'
+ await new Promise(done=>setTimeout(done,0))}
+ const part=decompress(bytes.subarray(pos+16,pos+16+c),a);pos+=20+c
+ const v=new DataView(part.buffer,part.byteOffset,part.length)
+ let n=v.getUint32(0,true),q=4
  if(n>0&&n<5000){
- for(let t=0;t<n&&q<part.length;t++)q+=4+val(part,q)
+ for(let t=0;t<n&&q+4<=part.length;t++)q+=4+v.getUint32(q,true)
  q+=8
  }else q=0
- const s=last+part.slice(q<part.length?q:0)
- for(let m of s.matchAll(/\x01([\x02-\x60])\x00\x00\x00([A-Za-z][A-Za-z0-9_]+)\x00/g)){
- let j=m.index+5,k=m[2],e=j+k.length,id=val(s,j-13)
- if(j<13||!id||k.length+1!==m[1].charCodeAt(0)||val(s,j-9)!==k.length+11)continue
+ if(q>=part.length)q=0
+ const s=new Uint8Array(last.length+part.length-q)
+ s.set(last);s.set(part.subarray(q),last.length)
+ const dv=new DataView(s.buffer),u=i=>dv.getUint32(i,true)
+ for(let i=s.indexOf(1,8);i>=0&&i+8<s.length;i=s.indexOf(1,i+1)){
+ if(s[i+2]||s[i+3]||s[i+4]||s[i+1]<3||s[i+1]>96||u(i-4)!==s[i+1]+10)continue
+ const j=i+5,e=j+s[i+1]-1,id=u(i-8)
+ if(!id||s[e]!==0)continue
+ const k=ascii(s.subarray(j,e))
+ if(!/^[A-Za-z][A-Za-z0-9_]+$/.test(k))continue
  let off=/Cauldron/.test(k)?243:k==='AutoNursery'?201:k==='BrewBarrel'?235:/Processor|Grinder|Refiner|Kiln|Athanor|Assembler|Alembic|Blender|Crucible|Extractor|Shaper/.test(k)?209:0
- let p=e+off,len=val(s,p-4),v=off&&len>1&&len<80&&s[p+len-1]==='\0'?s.slice(p,p+len-1):''
- found.set(id,[id,k,/^[a-zA-Z0-9_]+$/.test(v)?v:''])
+ let p=e+off,len=off&&p<s.length?u(p-4):0,x=len>1&&len<80&&s[p+len-1]===0?ascii(s.subarray(p,p+len-1)):''
+ found.set(id,[id,k,/^[a-zA-Z0-9_]+$/.test(x)?x:''])
  }
  last=s.slice(-512)
- if(found.size&&part.includes('ESecondaryType::')&&part.includes('/Game/Arts/Mesh/'))break
+ if(found.size&&ascii(s.subarray(0,8192)).includes('/Game/Arts/Mesh/'))break
 }
 return [...found.values()]
 }
+
 const labelsBCH=jpNames
 let machinesBCH=[], pendingMachines=null, machineGen=0, readGen=0
 function machineCoverage(){
@@ -1403,21 +1454,28 @@ function machineCoverage(){
 $('machineArtButton').onclick=()=>$('artPick').click()
 function queueMachines(bytes,name){
  resetResult();machineGen++;pendingMachines=bytes?{bytes,name}:null
- machinesBCH=[];if(!bytes){$('machineList').replaceChildren();machineCoverage()}
- $('machineStatus').textContent=''
- if(bytes)runMachines()
+ if(!bytes){machinesBCH=[];$('machineList').replaceChildren();machineCoverage()}
+ $('machineStatus').textContent=bytes?(en?'Checking save…':'更新を確認中…'):''
+ if(bytes)runMachines();else try{localStorage.removeItem(equipmentKey)}catch{}
 }
 async function runMachines(){
  if(!pendingMachines)return
  const {bytes,name}=pendingMachines,id=machineGen;pendingMachines=null
  try{
+ const fingerprint=await signature(bytes)
+ if(id!==machineGen)return
+ if(fingerprint&&dailyName===name)keep('digest',fingerprint)
+ const prev=readSnapshot()
+ if(fingerprint&&prev?.fingerprint===fingerprint){
+ try{presentSnapshot(name,expandEquipment(prev.pairs));eqSave(name);return}catch{}
+ }
  const list=await scanMachines(bytes,undefined,id)
  if(id!==machineGen)return
  if(!list.length)throw Error(en?'No equipment records':'対応する設備記録が見つかりません')
  machinesBCH=list
  $('machineStatus').textContent=name+' ／ '+(en?'Equipment and objects ':'設備・設置物等 ')+list.length.toLocaleString()
- renderMachines();eqSave(name)
- }catch(e){if(id===machineGen){$('machineList').replaceChildren();machineCoverage();$('machineStatus').textContent=(en?'Read failed · ':'解析できませんでした。')+e.message}}
+ renderMachines();eqSave(name);storeSnapshot({fingerprint,name,pairs:compactEquipment(list)})
+ }catch(e){if(id===machineGen){machinesBCH=[];$('machineList').replaceChildren();machineCoverage();$('machineStatus').textContent=(en?'Read failed · ':'解析できませんでした。')+e.message}}
 }
 function renderMachines(){
  const opened=new Set(Array.from($('machineList').querySelectorAll('details[open]'),d=>d.dataset.key))
@@ -1442,7 +1500,7 @@ const controlIds=['period','sortBCH','query','fluidmode','day','machineQuery']
 function viewSave(){
  keep('view',{tab,selected,mode:$('machineMode').selectedIndex,controls:controlIds.map(id=>$(id).value),open:Array.from($('machineList').querySelectorAll('details[open]'),d=>d.dataset.key),positions})
 }
-function resetResult(){
+function resetResult(){keep('digest',null);
  epoch++;keep('daily',null);keep('eq',null);eqName='';dailyName=''
 }
 async function dailySave(){
@@ -1464,18 +1522,19 @@ function eqSave(name){
  for(const [,b,v] of machinesBCH){const key=JSON.stringify([b,v]);pairs.set(key,(pairs.get(key)||0)+1)}
  if(!keep('eq',[name,[...pairs]]))$('machineStatus').textContent+=en?' · Session storage full':'　集計の一時保存に失敗'
 }
+$('forgetEq').onclick=()=>{keep('eq',null);try{localStorage.removeItem(equipmentKey)}catch{};$('machineStatus').textContent=en?'Saved summary cleared':'保存履歴を消去しました'}
 function moveBack(){
  const eq=lastEq,y=positions[+eq]
  if(y)requestAnimationFrame(()=>{if(lastEq===eq)window.scrollTo(0,y)})
 }
 async function recover(){
- const id=epoch,v=saved('view'),eq=saved('eq'),raw=saved('daily')
+ const id=epoch,v=saved('view'),raw=saved('daily'),snap=readSnapshot(),eq=saved('eq')||(!raw&&snap?[snap.name,snap.pairs]:null)
  if(v){
  positions=v.positions
  $('machineMode').selectedIndex=v.mode
  $('machineQuery').value=v.controls[5]
  }
- if(eq){
+ if(eq&&!machinesBCH.length&&!epoch){
  eqName=eq[0]
  for(const [key,n] of eq[1]){
  const [b,x]=JSON.parse(key)
@@ -1512,7 +1571,7 @@ window.scrollTo(0,positions[+eq]||0)
 }
 document.querySelectorAll('.booknav a[href^="#"]').forEach(a=>a.onclick=e=>{if(e.ctrlKey||e.shiftKey||e.metaKey||e.altKey)return;e.preventDefault();positions[+lastEq]=scrollY;history.replaceState(null,'',a.hash);bookView()})
 addEventListener('hashchange',bookView);bookView()
-queueMicrotask(()=>recover().catch(()=>{}))
+const restored=Promise.resolve().then(recover).catch(()=>{})
 
 window.bchSetLang=value=>{en=value;language();machineSort();$('machineQuery').placeholder=en?'Find item or machine':'品名・設備を検索';$('sortBCH').setAttribute('aria-label',en?'Sort':'並び順');if(rows.length)render();if(machinesBCH.length)renderMachines()};
 (()=>{

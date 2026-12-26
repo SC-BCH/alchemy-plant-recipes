@@ -820,7 +820,10 @@ const types=['雑貨','装飾・宝石','ポーション','飲料','その他']
 const groups=['LargeWoodGear Mortar LinenRope WoodGear Nails Linen Bandage WoodPulley Brick Glass Soap SteelGear Salt CopperBearing BronzeRivet BlackPowder PerfumedSoap MoonlitSoap FineBandage','Ruby Sapphire Emerald Turquoise PocketWatch Malachite Diamond2 Topaz Obsidian SilverAmulet LapisLazuli Crown IronAmulet CopperAmulet Amethyst','HealingPotion VitalityPotion ManaPotion GrowthPotion BlastPotion PanaceaElixir CharismaPotion InvisbilityPotion Salve','WhisperingFields StrangeTide LavenderDream WorldTreeVintage AlchemistSigh'].map(x=>x.split(' '))
 const group=k=>types[groups.findIndex(g=>g.includes(k))]||'その他'
 
-function ascii(bytes){let out='';for(let i=0;i<bytes.length;i+=16384)out+=String.fromCharCode(...bytes.subarray(i,i+16384));return out}
+const fastDecode=new TextDecoder('utf-16le',{ignoreBOM:true})
+function ascii(bytes){
+ if(bytes.length>8192){let result='';for(let i=0;i<bytes.length;i+=524288)result+=fastDecode.decode(new Uint16Array(bytes.subarray(i,i+524288)));return result}
+ let out='';for(let i=0;i<bytes.length;i+=16384)out+=String.fromCharCode(...bytes.subarray(i,i+16384));return out}
 function val(s,i){return (s.charCodeAt(i)|s.charCodeAt(i+1)<<8|s.charCodeAt(i+2)<<16|s.charCodeAt(i+3)<<24)>>>0}
 function parse(bytes){
 const head=ascii(bytes.subarray(0,8192)),u=i=>new DataView(bytes.buffer,bytes.byteOffset).getUint32(i,true)
@@ -1361,9 +1364,39 @@ $('pickSaves').onclick=async()=>{
 }
 initArt()
 
+const equipmentKey='bch.eq17'
+function compactEquipment(list){
+ const m=new Map()
+ for(const [,b,v] of list){const key=JSON.stringify([b,v]);m.set(key,(m.get(key)||0)+1)}
+ return [...m]
+}
+function expandEquipment(pairs){
+ const list=[]
+ for(const [key,n] of pairs){
+ const [b,v]=JSON.parse(key)
+ if(!Number.isInteger(n)||n<1||list.length+n>1000000||!/^\w{1,96}$/.test(b)||!/^\w{0,80}$/.test(v))throw Error('Invalid summary')
+ for(let j=0;j<n;j++)list.push([0,b,v])
+ }
+ return list
+}
+function readSnapshot(key=equipmentKey){
+ try{return JSON.parse(localStorage.getItem(key))}catch{return null}
+}
+function storeSnapshot(data,key=equipmentKey){
+ try{localStorage.setItem(key,JSON.stringify(data))}catch{}
+}
+async function signature(bytes){
+ try{return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).join('.')}catch{return ''}
+}
+function presentSnapshot(name,list){
+ machinesBCH=list;renderMachines()
+ $('machineStatus').textContent=name+' ／ '+list.length.toLocaleString()+(en?' objects · restored':' 件　前回の集計')
+}
+
+
 async function scanMachines(bytes,gen=pcGen,job){
 const head=ascii(bytes.subarray(0,8192)),view=new DataView(bytes.buffer,bytes.byteOffset,bytes.length)
-let pos=head.indexOf('\xb7\xcf\xd5P')+17,last=new Uint8Array(),found=new Map,readSize=0
+let pos=head.indexOf('\xb7\xcf\xd5P')+17,yieldAt=0,last=new Uint8Array(),found=new Map,readSize=0
 if(pos<17||!head.includes('CHAF'))throw Error('セーブ形式を確認してください')
 while(pos+16<bytes.length){
  const a=view.getUint32(pos,true),c=view.getUint32(pos+8,true)
@@ -1371,8 +1404,8 @@ while(pos+16<bytes.length){
  if(a>105000000||(readSize+=a)>1600000000)throw Error('解析上限を超えました')
  if(gen!==pcGen)throw Error('cancel')
  if(job!==undefined&&job!==machineGen)return []
- $('machineStatus').textContent='解析中　'+Math.floor(100*pos/bytes.length)+'% 読込済み'
- await new Promise(done=>setTimeout(done,1))
+ if(performance.now()>=yieldAt){yieldAt=performance.now()+55; $('machineStatus').textContent='解析中　'+Math.floor(100*pos/bytes.length)+'% 読込済み'
+ await new Promise(done=>setTimeout(done,0))}
  const part=decompress(bytes.subarray(pos+16,pos+16+c),a);pos+=20+c
  const v=new DataView(part.buffer,part.byteOffset,part.length)
  let n=v.getUint32(0,true),q=4
@@ -1454,14 +1487,14 @@ document.querySelectorAll('.booknav a').forEach((a,i)=>{if(i===(eq?4:3))a.setAtt
 window.scrollTo(0,0)
 }
 addEventListener('hashchange',bookView);bookView()
-let pcOn=true,pcBusy=false,pcWorld='',pcLast='',pcGen=0,pcIcon='',pcArtBusy=false,pcArtTime=0
+let deferredLedger='';addEventListener('hashchange',()=>{if(deferredLedger&&location.hash!=='#equipment'){deferredLedger='';pcLast='';tickPC()}});let pcOn=true,pcBusy=false,pcWorld='',pcLast='',pcGen=0,pcIcon='',pcArtBusy=false,pcArtTime=0
 const pcNote=t=>$('pcInfo').textContent=t
-function pcReset(){readGen++;machineGen++;pendingMachines=null;pcGen++;pcLast='';$('main').hidden=true;$('drop').hidden=false;$('status').textContent='';machinesBCH=[];$('machineList').replaceChildren();$('machineStatus').textContent=''}
+function pcReset(){deferredLedger='';readGen++;machineGen++;pendingMachines=null;pcGen++;pcLast='';$('main').hidden=true;$('drop').hidden=false;$('status').textContent='';machinesBCH=[];$('machineList').replaceChildren();$('machineStatus').textContent=''}
 function pcPause(){
  pcOn=false;pcGen++;$('pcPause').textContent='自動連携を再開';pcNote('自動連携を停止中')
 }
 $('pcPause').onclick=()=>{if(pcOn)return pcPause();pcOn=true;pcReset();$('pcPause').textContent='一時停止';tickPC()}
-$('pcChoices').onchange=()=>{pcWorld=$('pcChoices').value;pcReset();pcOn=true;$('pcPause').textContent='一時停止';tickPC()}
+$('pcChoices').onchange=()=>{pcWorld=$('pcChoices').value;storeSnapshot(pcWorld,'bch.factory17');pcReset();pcOn=true;$('pcPause').textContent='一時停止';tickPC()}
 $('machineFile').addEventListener('change',()=>{if($('machineFile').files.length)pcPause()},true)
 async function pcIcons(){
  if(pcArtBusy||Date.now()-pcArtTime<60000)return
@@ -1482,7 +1515,7 @@ async function tickPC(){
  const all=await res.json()
  if(generation!==pcGen)return
  pcIcons()
- if(!pcWorld&&all.length)pcWorld=all[0].world
+ if(!pcWorld&&all.length)pcWorld=all.find(x=>x.world===readSnapshot('bch.factory17'))?.world||all[0].world
  const w=all.find(x=>x.world===pcWorld),box=$('pcChoices')
  if(document.activeElement!==box||!box.options.length){
  box.replaceChildren(...all.map(x=>new Option(x.world,x.world)));box.value=pcWorld
@@ -1491,6 +1524,14 @@ async function tickPC(){
  if(w.size>250000000){pcNote('250 MB を超えるため解析できません');return}
  const title=w.name+'　'+new Date(w.ms).toLocaleString('ja-JP')
  if(pcLast===w.id){pcNote('接続中　'+title);return}
+ const savedKey=equipmentKey+':'+w.world
+ const old=readSnapshot(savedKey)
+ let reuse=false
+ if(old&&old.id===w.id){try{if(!machinesBCH.length||pcLast!==w.id)presentSnapshot(title,expandEquipment(old.pairs));reuse=true}catch{}}
+ if(reuse&&location.hash==='#equipment'){
+  pcNote('接続中　'+title);pcLast=w.id;deferredLedger=w.id;return
+ }
+ deferredLedger=''
  pcNote('読込中　'+title)
  const r=await fetch('save/'+w.id)
  if(!r.ok)throw Error()
@@ -1500,12 +1541,14 @@ async function tickPC(){
  let dailyOK=false
  try{loadBytes(bytes,w.name);dailyOK=true;if(tab)tab.click()}catch(err){$('main').hidden=true;$('status').textContent='日次集計を取得できません　'+err.message}
  
+ if(reuse){pcLast=w.id;pcNote((dailyOK?'連携中　':'設備のみ更新　')+title);return}
  pcNote('設備を解析中　'+title)
  try{
  const list=await scanMachines(bytes,generation)
  if(generation!==pcGen)return
  if(!list.length)throw Error()
  machinesBCH=list;renderMachines()
+ storeSnapshot({id:w.id,pairs:compactEquipment(list)},savedKey)
  $('machineStatus').textContent=title+' ／ 設備・設置物等 '+list.length.toLocaleString()+' 件'
  pcLast=w.id;pcNote((dailyOK?'連携中　':'設備のみ更新　')+title)
  }catch{if(generation===pcGen){machinesBCH=[];$('machineList').replaceChildren();machineCoverage();$('machineStatus').textContent='設備集計に失敗しました。次回の保存で再試行します。';pcLast=w.id;pcNote((dailyOK?'生産台帳のみ更新　':'解析できません　')+title)}}
