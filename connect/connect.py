@@ -149,7 +149,7 @@ def main():
   except OSError:pass
   update()
  def openapp():
-  webbrowser.open(url+'?desktopLang='+lang)
+  webbrowser.open(url+'?desktopLang='+lang+'#hub')
  switch=ttk.Button(win,command=change);switch.pack(anchor='e',padx=12,pady=5)
  title=tk.Label(win,bg='#ede0bf',fg='#74441e',font=('Yu Gothic UI',17,'bold'));title.pack(pady=5)
  info=tk.Label(win,bg='#ede0bf',fg='#263852');info.pack()
@@ -158,7 +158,7 @@ def main():
  hint=tk.Label(win,bg='#ede0bf',fg='#263852');hint.pack()
  close=ttk.Button(win,command=win.destroy);close.pack(pady=6)
  def update():
-  for widget,j,e in [(switch,'English','日本語'),(title,'BCH   /   PC連携中','BCH   /   Connected'),(info,'このPC内だけで動作します。最小化して使えます。','Local connection only. You can minimize this window.'),(openbutton,'生産・設備台帳を開く','Open ledgers'),(folder,'ログイン時の起動設定用フォルダを開く','Open Windows Startup folder'),(hint,'任意で EXE のショートカットを置いてください。','Optional: place a shortcut to the EXE in this folder.'),(close,'連携を終了','Disconnect and exit')]:
+  for widget,j,e in [(switch,'English','日本語'),(title,'BCH   /   PC連携中','BCH   /   Connected'),(info,'このPC内だけで動作します。最小化して使えます。','Local connection only. You can minimize this window.'),(openbutton,'総合・データ連携を開く','Open connections'),(folder,'ログイン時の起動設定用フォルダを開く','Open Windows Startup folder'),(hint,'任意で EXE のショートカットを置いてください。','Optional: place a shortcut to the EXE in this folder.'),(close,'連携を終了','Disconnect and exit')]:
    widget.configure(text=e if lang=='en' else j)
  update()
  win.after(250,openapp);win.mainloop();server.shutdown();server.server_close()
