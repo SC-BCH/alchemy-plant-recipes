@@ -887,7 +887,10 @@ function artStatus(message){
  const n=Object.keys(gameImages).length
  $('artState').textContent=message||(n?(en?'Game icons · ':'ゲーム画像　')+n+' / '+Object.keys(iconFiles).length:(en?'Built-in symbols · choose game files for game icons':'現在は簡易表示。ゲーム画像を使うにはファイルを選択'))
 }
-function refreshIcons(){machineCoverage();
+function refreshIcons(){
+ const byFile=new Map(Object.entries(iconFiles).filter(([k])=>Object.hasOwn(gameImages,k)).map(([k,file])=>[file,gameImages[k]]))
+ for(const [k,file] of Object.entries(iconFiles))if(byFile.has(file)&&!Object.hasOwn(gameImages,k))gameImages[k]=byFile.get(file)
+ machineCoverage();
  document.querySelectorAll('[data-art]').forEach(el=>{let k=el.dataset.art;if(Object.hasOwn(gameImages,k))el.outerHTML=icon(k)})
  artStatus()
 }
@@ -934,15 +937,15 @@ async function importArt(list,syncRev){
  ctx.putImageData(pixels,0,0);out[k]=canvas.toDataURL('image/png')}catch(e){if(!String(e.message).includes('Missing icon block'))throw e}
  }
  if(!Object.keys(out).length)throw Error('No compatible textures')
- if(syncRev!==undefined&&syncRev!==rev)return;gameImages=out;refreshIcons()
- try{await storeArt(out)}catch{artStatus(en?'Icons loaded for this session':'今回のみ画像を読み込みました')}
+ if(syncRev!==undefined&&syncRev!==rev)return;Object.assign(gameImages,out);refreshIcons()
+ try{await storeArt(gameImages)}catch{artStatus(en?'Icons loaded for this session':'今回のみ画像を読み込みました')}
 }
 $('artButton').onclick=()=>$('artPick').click()
 $('artPick').onchange=async e=>{const files=[...e.target.files];e.target.value='';artRev++;$('artButton').disabled=true;artStatus(en?'Loading…':'読込中…');try{await importArt(files)}catch(err){artStatus(err.message)}finally{$('artButton').disabled=false}}
 $('lang').addEventListener('click',()=>artStatus())
 function initArt(){
  artStatus()
- if(!Object.keys(gameImages).length)storeArt().then(data=>{if(data&&!artRev){for(let k of Object.keys(iconFiles))if(/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(data[k]))gameImages[k]=data[k];refreshIcons()}}).catch(()=>{})
+ storeArt().then(data=>{if(data){for(let k of Object.keys(iconFiles))if(/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(data[k]))gameImages[k]??=data[k];refreshIcons()}}).catch(()=>{})
 }
 function icon(k){
  if(Object.hasOwn(gameImages,k))return '<img class="art" data-art="'+k+'" src="'+gameImages[k]+'" alt="" width="44" height="44">'
@@ -1314,9 +1317,13 @@ let machinesBCH=[], pendingMachines=null, machineGen=0, readGen=0
 function machineCoverage(){
  const ids=new Set(Array.from($('machineList').querySelectorAll('summary [data-art]'),el=>el.dataset.art))
  const n=[...ids].filter(x=>Object.hasOwn(gameImages,x)).length
+ const missing=[...ids].filter(x=>Object.hasOwn(iconFiles,x)&&!Object.hasOwn(gameImages,x))
+ $('machineArtButton').title=missing.map(x=>(en?enNames:jpNames)[x]||x).join(', ')
+ $('machineArtButton').style.boxShadow=missing.length?'0 0 0 2px #c18732':'none'
  $('machineCoverage').textContent=ids.size?(en?'Game icons ':'ゲーム画像 ')+n+' / '+ids.size+(ids.size>n?(en?' · Symbols for the rest':'　残りは簡易表示'):''):''
+ if(missing.length)$('machineCoverage').textContent+=en?' · Select the game .utoc and .ucas together to add missing icons':'　不足分を追加するにはゲームの .utoc と .ucas を同時に選択'
 }
-$('machineArtButton').onclick=()=>$('artButton').click()
+$('machineArtButton').onclick=()=>$('artPick').click()
 function queueMachines(bytes,name){
  machineGen++;pendingMachines=bytes?{bytes,name}:null
  machinesBCH=[];if(!bytes||location.hash!=='#equipment'){$('machineList').replaceChildren();machineCoverage()}

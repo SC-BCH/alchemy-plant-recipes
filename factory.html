@@ -887,7 +887,10 @@ function artStatus(message){
  const n=Object.keys(gameImages).length
  $('artState').textContent=message||(n?(en?'Game icons · ':'ゲーム画像　')+n+' / '+Object.keys(iconFiles).length:(en?'Built-in symbols · choose game files for game icons':'現在は簡易表示。ゲーム画像を使うにはファイルを選択'))
 }
-function refreshIcons(){machineCoverage();
+function refreshIcons(){
+ const byFile=new Map(Object.entries(iconFiles).filter(([k])=>Object.hasOwn(gameImages,k)).map(([k,file])=>[file,gameImages[k]]))
+ for(const [k,file] of Object.entries(iconFiles))if(byFile.has(file)&&!Object.hasOwn(gameImages,k))gameImages[k]=byFile.get(file)
+ machineCoverage();
  document.querySelectorAll('[data-art]').forEach(el=>{let k=el.dataset.art;if(Object.hasOwn(gameImages,k))el.outerHTML=icon(k)})
  artStatus()
 }
@@ -934,15 +937,15 @@ async function importArt(list,syncRev){
  ctx.putImageData(pixels,0,0);out[k]=canvas.toDataURL('image/png')}catch(e){if(!String(e.message).includes('Missing icon block'))throw e}
  }
  if(!Object.keys(out).length)throw Error('No compatible textures')
- if(syncRev!==undefined&&syncRev!==rev)return;gameImages=out;refreshIcons()
- try{await storeArt(out)}catch{artStatus(en?'Icons loaded for this session':'今回のみ画像を読み込みました')}
+ if(syncRev!==undefined&&syncRev!==rev)return;Object.assign(gameImages,out);refreshIcons()
+ try{await storeArt(gameImages)}catch{artStatus(en?'Icons loaded for this session':'今回のみ画像を読み込みました')}
 }
 $('artButton').onclick=()=>$('artPick').click()
 $('artPick').onchange=async e=>{const files=[...e.target.files];e.target.value='';artRev++;$('artButton').disabled=true;artStatus(en?'Loading…':'読込中…');try{await importArt(files)}catch(err){artStatus(err.message)}finally{$('artButton').disabled=false}}
 $('lang').addEventListener('click',()=>artStatus())
 function initArt(){
  artStatus()
- if(!Object.keys(gameImages).length)storeArt().then(data=>{if(data&&!artRev){for(let k of Object.keys(iconFiles))if(/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(data[k]))gameImages[k]=data[k];refreshIcons()}}).catch(()=>{})
+ storeArt().then(data=>{if(data){for(let k of Object.keys(iconFiles))if(/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(data[k]))gameImages[k]??=data[k];refreshIcons()}}).catch(()=>{})
 }
 function icon(k){
  if(Object.hasOwn(gameImages,k))return '<img class="art" data-art="'+k+'" src="'+gameImages[k]+'" alt="" width="44" height="44">'
@@ -1153,7 +1156,7 @@ if(csv){let lines=new TextDecoder().decode(bytes).trim().split(/\r?\n/);if(!line
 data={rows:lines.map((l,i)=>{let a=l.split(',');if(a.length!==23||+a[0]!==i+1||/[^0-9,]/.test(l))throw Error('CSV形式エラー');return Object.fromEntries(keys.slice(0,11).map((k,j)=>[k,a.slice(j*2+1,j*2+3).map(v=>v===''?null:+v)]))}),warnings:0}
 }else data=parse(bytes)
 if(!data.rows.length)throw Error('記録がありません')
-legacy=csv;rows=data.rows;sold=[...new Set(rows.flatMap(r=>Object.keys(r).filter(k=>r[k][1]>0)))]
+dailyName=name;dailyWarn=data.warnings;legacy=csv;rows=data.rows;dailySave();sold=[...new Set(rows.flatMap(r=>Object.keys(r).filter(k=>r[k][1]>0)))]
 $('day').max=$('day').value=rows.length;$('drop').hidden=true;$('main').hidden=false;$('tabs').children[2].click()
 $('status').textContent=name+'　／　'+rows.length+' 日分　'+(csv?'旧CSV・11品目のみ':'PC内で読込済み')+(data.warnings?'　読取不完全 '+data.warnings+' 件（該当値は集計対象外）':'')}
 async function read(file){if(!file)return;stop();const rid=++readGen;queueMachines(null);$('status').textContent='読み込み中…';try{if(file.size>250000000)throw Error('250MB以内のファイルを選択してください');const bytes=new Uint8Array(await file.arrayBuffer());if(rid!==readGen)return;queueMachines(/\.csv$/i.test(file.name)?null:bytes,file.name);loadBytes(bytes,file.name)}catch(e){if(rid!==readGen)return;if(!pendingMachines&&!machinesBCH.length&&!$('machineStatus').textContent)$('machineStatus').textContent=e.message;$('status').textContent='読込失敗　'+e.message;$('main').hidden=true;$('drop').hidden=false}}
@@ -1213,9 +1216,9 @@ async function scan(){
  msg('最新のセーブを読み込み中…')
  let bytes=new Uint8Array(await f.arrayBuffer())
  if(id!==rev)return
- let old=+$('day').value,follow=old===rows.length,prev=tab,sel=selected,q=$('query').value
+ let wasLoaded=!!rows.length,old=+$('day').value,follow=old===rows.length,prev=tab,sel=selected,q=$('query').value
  queueMachines(bytes,f.name);loadBytes(bytes,f.name)
- if(token){tab=prev;selected=sel;$('query').value=q;if(!follow)$('day').value=Math.min(old,rows.length);render()}
+ if(token||wasLoaded){tab=prev;selected=sel;$('query').value=q;if(!follow)$('day').value=Math.min(old,rows.length);render()}
  token=stamp;msg('自動更新中　'+handle.name+'　保存 '+new Date(f.lastModified).toLocaleString())
  }catch(e){if(id===rev)msg('更新待ち　'+e.message+'（再試行します）')}finally{busy=false}}
 function startWatch(h){rev++;dir=h;token='';mode(true);scan()}
@@ -1303,14 +1306,18 @@ let machinesBCH=[], pendingMachines=null, machineGen=0, readGen=0
 function machineCoverage(){
  const ids=new Set(Array.from($('machineList').querySelectorAll('summary [data-art]'),el=>el.dataset.art))
  const n=[...ids].filter(x=>Object.hasOwn(gameImages,x)).length
+ const missing=[...ids].filter(x=>Object.hasOwn(iconFiles,x)&&!Object.hasOwn(gameImages,x))
+ $('machineArtButton').title=missing.map(x=>(en?enNames:jpNames)[x]||x).join(', ')
+ $('machineArtButton').style.boxShadow=missing.length?'0 0 0 2px #c18732':'none'
  $('machineCoverage').textContent=ids.size?(en?'Game icons ':'ゲーム画像 ')+n+' / '+ids.size+(ids.size>n?(en?' · Symbols for the rest':'　残りは簡易表示'):''):''
+ if(missing.length)$('machineCoverage').textContent+=en?' · Select the game .utoc and .ucas together to add missing icons':'　不足分を追加するにはゲームの .utoc と .ucas を同時に選択'
 }
-$('machineArtButton').onclick=()=>$('artButton').click()
+$('machineArtButton').onclick=()=>$('artPick').click()
 function queueMachines(bytes,name){
- machineGen++;pendingMachines=bytes?{bytes,name}:null
- machinesBCH=[];if(!bytes||location.hash!=='#equipment'){$('machineList').replaceChildren();machineCoverage()}
+ resetResult();machineGen++;pendingMachines=bytes?{bytes,name}:null
+ machinesBCH=[];if(!bytes){$('machineList').replaceChildren();machineCoverage()}
  $('machineStatus').textContent=''
- if(location.hash==='#equipment')runMachines()
+ if(bytes)runMachines()
 }
 async function runMachines(){
  if(!pendingMachines)return
@@ -1321,7 +1328,7 @@ async function runMachines(){
  if(!list.length)throw Error(en?'No equipment records':'対応する設備記録が見つかりません')
  machinesBCH=list
  $('machineStatus').textContent=name+' ／ '+(en?'Equipment and objects ':'設備・設置物等 ')+list.length.toLocaleString()
- renderMachines()
+ renderMachines();eqSave(name)
  }catch(e){if(id===machineGen){$('machineList').replaceChildren();machineCoverage();$('machineStatus').textContent=(en?'Read failed · ':'解析できませんでした。')+e.message}}
 }
 function renderMachines(){
@@ -1339,14 +1346,84 @@ function renderMachines(){
 }
 $('machineMode').onchange=$('machineQuery').oninput=renderMachines
 $('machineFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)read(f)}
+const slot='bch.ledger.v4.',saved=k=>{try{return JSON.parse(sessionStorage.getItem(slot+k))}catch{return null}}
+function keep(k,v){try{if(v==null)sessionStorage.removeItem(slot+k);else sessionStorage.setItem(slot+k,JSON.stringify(v));return true}catch{return false}}
+let epoch=0, dailyName='',dailyWarn=0,eqName='',lastEq=location.hash==='#equipment',positions=[0,0]
+const controlIds=['period','sortBCH','query','fluidmode','day','machineQuery']
+function viewSave(){
+ keep('view',{tab,selected,mode:$('machineMode').selectedIndex,controls:controlIds.map(id=>$(id).value),open:Array.from($('machineList').querySelectorAll('details[open]'),d=>d.dataset.key),positions})
+}
+function resetResult(){
+ epoch++;keep('daily',null);keep('eq',null);eqName='';dailyName=''
+}
+async function dailySave(){
+ const id=epoch
+ try{
+ const data=JSON.stringify([dailyName,legacy,dailyWarn,rows])
+ let packed=data
+ if(typeof CompressionStream==='function'){
+ const bytes=new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer())
+ let s='';for(let i=0;i<bytes.length;i+=16384)s+=String.fromCharCode(...bytes.subarray(i,i+16384))
+ packed='!'+btoa(s)
+ }
+ if(id===epoch&&!keep('daily',packed))throw Error()
+ }catch{if(id===epoch)$('status').textContent+=en?' · Session storage full':'　集計の一時保存に失敗'}
+}
+function eqSave(name){
+ eqName=name
+ const pairs=new Map
+ for(const [,b,v] of machinesBCH){const key=JSON.stringify([b,v]);pairs.set(key,(pairs.get(key)||0)+1)}
+ if(!keep('eq',[name,[...pairs]]))$('machineStatus').textContent+=en?' · Session storage full':'　集計の一時保存に失敗'
+}
+function moveBack(){
+ const eq=lastEq,y=positions[+eq]
+ if(y)requestAnimationFrame(()=>{if(lastEq===eq)window.scrollTo(0,y)})
+}
+async function recover(){
+ const id=epoch,v=saved('view'),eq=saved('eq'),raw=saved('daily')
+ if(v){
+ positions=v.positions
+ $('machineMode').selectedIndex=v.mode
+ $('machineQuery').value=v.controls[5]
+ }
+ if(eq){
+ eqName=eq[0]
+ for(const [key,n] of eq[1]){
+ const [b,x]=JSON.parse(key)
+ if(!Number.isInteger(n)||n<1||machinesBCH.length+n>1000000)break
+ for(let j=0;j<n;j++)machinesBCH.push([0,b,x])
+ }
+ $('machineStatus').textContent=eqName+' ／ '+machinesBCH.length.toLocaleString()+(en?' objects · restored':' 件　前回の集計')
+ renderMachines()
+ for(const d of $('machineList').querySelectorAll('details'))d.open=!!v?.open.includes(d.dataset.key)
+ if(lastEq)moveBack()
+ }
+ if(!raw)return
+ let json=raw
+ if(raw.startsWith('!'))json=await new Response(new Blob([Uint8Array.from(atob(raw.slice(1)),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).text()
+ if(epoch!==id)return
+ ;[dailyName,legacy,dailyWarn,rows]=JSON.parse(json)
+ sold=[...new Set(rows.flatMap(r=>Object.keys(r).filter(k=>r[k][1]>0)))]
+ $('day').max=$('day').value=rows.length
+ $('main').hidden=false;$('drop').hidden=true
+ tab=v?.tab??2;selected=v?.selected||''
+ if(v)controlIds.slice(0,5).forEach((k,i)=>$(k).value=v.controls[i])
+ $('status').textContent=dailyName+' ／ '+rows.length+(en?' days · restored':' 日分　前回の集計')+(dailyWarn?(en?' · incomplete ':'　読取不完全 ')+dailyWarn:'')
+ render();if(!lastEq)moveBack()
+}
+addEventListener('pagehide',()=>{positions[+lastEq]=scrollY;viewSave()})
+addEventListener('scroll',()=>positions[+lastEq]=scrollY,{passive:true})
+
 function bookView(){
 const eq=location.hash==='#equipment'
-if(eq){machineCoverage();runMachines()}
+lastEq=eq;if(eq){machineCoverage();runMachines()}
 document.body.classList.toggle('showMachines',eq)
 document.querySelectorAll('.booknav a').forEach((a,i)=>{if(i===(eq?4:3))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})
-window.scrollTo(0,0)
+window.scrollTo(0,positions[+eq]||0)
 }
+document.querySelectorAll('.booknav a[href^="#"]').forEach(a=>a.onclick=e=>{if(e.ctrlKey||e.shiftKey||e.metaKey||e.altKey)return;e.preventDefault();positions[+lastEq]=scrollY;history.replaceState(null,'',a.hash);bookView()})
 addEventListener('hashchange',bookView);bookView()
+queueMicrotask(()=>recover().catch(()=>{}))
 
 window.bchSetLang=value=>{en=value;language();$('machineQuery').placeholder=en?'Find item or machine':'品名・設備を検索';$('sortBCH').setAttribute('aria-label',en?'Sort':'並び順');if(rows.length)render();if(machinesBCH.length)renderMachines()};
 (()=>{
