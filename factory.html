@@ -1,4 +1,4 @@
-<!doctype html><html lang=ja><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'"><title>BCH | Alchemy Factory 生産台帳</title>
+<!doctype html><html lang=ja><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' https://accounts.google.com/gsi/client; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; img-src data:; frame-src https://accounts.google.com/gsi/; connect-src https://accounts.google.com/gsi/ https://www.googleapis.com/drive/v3/ https://www.googleapis.com/upload/drive/v3/; base-uri 'none'; object-src 'none'"><title>BCH | Alchemy Factory 生産台帳</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:1340px;padding:30px 4%;background:#101a20;color:#e5eee9;font:15px/1.65 system-ui,"Yu Gothic UI",sans-serif}header,nav,.row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}small,footer,#status,.hint{color:#a5bbb9;font-size:13px}b{color:#edc684;letter-spacing:.13em}h1{margin:3px 0 12px;font-size:26px}h2{font-size:18px}button,input,select,.btn{font:inherit;color:inherit;padding:7px 12px;background:#21353d;border:1px solid #39525a;border-radius:8px;cursor:pointer}button:hover,.btn:hover,tr:hover,button.on,tr.sel{background:#2c4d50}.btn{background:#8ae1c4;color:#10252a;font-weight:bold;padding:12px 24px}nav{justify-content:start;margin:20px 0}button.on{border-color:#8ae1c4;color:#a3f6d9}input{width:126px;cursor:text}#query{width:175px}.cards,.body{display:grid;gap:15px;margin:20px 0;grid-template-columns:repeat(3,1fr)}.body{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:start}section,.card,#drop{border:1px solid #32484e;border-radius:14px;background:#182931;padding:18px}.card strong{display:block;font-size:clamp(18px,2.6vw,30px);font-variant-numeric:tabular-nums}#drop{margin:35px 0;padding:55px 18px;text-align:center;border:2px dashed #4c827d;background:radial-gradient(ellipse at top,#234441,#14242c)}#gallery{display:flex;justify-content:center;gap:9px}#gallery svg{width:min(10vw,65px);height:auto}.scroll{padding:0;overflow:auto;max-height:590px}table{border-collapse:collapse;width:100%;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}th,td{padding:10px;text-align:right;border-bottom:1px solid #30434a}th{position:sticky;top:0;background:#223740;color:#afc7c9}td:first-child,th:first-child{text-align:left}td svg{vertical-align:middle;margin-right:8px}tbody tr{cursor:pointer}#chart{width:100%;display:block}#stocks label{display:inline-grid;margin:4px;font-size:13px}#result{color:#8ae1c4;font-weight:bold}footer{margin-top:25px}a{color:#99ddce}pre{white-space:pre-wrap}#status{overflow-wrap:anywhere}#pick{position:absolute;width:1px;opacity:0}.hint{margin:10px 0}hr{border:0;border-top:1px solid #345059;margin:18px 0} [hidden]{display:none!important}@media(max-width:890px){.body{grid-template-columns:1fr}.cards{gap:6px}.card{padding:9px;font-size:12px}.card strong{font-size:16px}body{padding:16px 3%}}
 .card strong{overflow-wrap:anywhere}#lang{margin-left:auto}#detail{min-width:0}td{font-size:13px}.art{vertical-align:middle;object-fit:contain;margin-right:7px}#gallery img{width:min(10vw,65px);height:auto}#artInfo{margin:10px 0;overflow-wrap:anywhere}html[lang=ja] .english,html[lang=en] .japan{display:none}</style>
@@ -53,7 +53,7 @@ body .body>*{min-width:0}
 <div style="margin:10px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:140px"><b class="japan">ゲーム本体</b><b class="english">Game saves</b><br><code style="overflow-wrap:anywhere;user-select:all">%LOCALAPPDATA%\AlchemyFactory\Saved\SaveGames</code></div><button type="button" class="copySavePath"><span class="japan">コピー</span><span class="english">Copy</span></button></div><div style="margin:10px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:140px"><b class="japan">自動同期 3.2</b><b class="english">Watcher 3.2</b><br><code style="overflow-wrap:anywhere;user-select:all">%USERPROFILE%\BCH-Live</code></div><button type="button" class="copySavePath"><span class="japan">コピー</span><span class="english">Copy</span></button></div><div style="margin:10px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:140px"><b class="japan">旧同期コピー</b><b class="english">Legacy copy</b><br><code style="overflow-wrap:anywhere;user-select:all">%USERPROFILE%\BCH-Analysis\BCH-Live</code></div><button type="button" class="copySavePath"><span class="japan">コピー</span><span class="english">Copy</span></button></div>
 <button id="pickSaves" type="button"><span class="japan">親フォルダから工場を探す</span><span class="english">Find saves in a folder</span></button>
 <small class="japan">選んだ場所とその直下だけを調べます。工場を押すと自動読み込みを開始します。スマホでは端末にコピーした .sav を手動で開いてください。</small><small class="english">Checks the chosen folder and its immediate subfolders. Select a result to start watching. On mobile, open a local .sav manually.</small>
-<div id="saveFeedback" role="status"></div><div id="saveChoices"></div></details><div id=artInfo><button id=artButton><span class=japan>ゲーム画像を読み込む</span><span class=english>Load game icons</span></button> <small id=artState></small><input hidden type=file multiple id=artPick accept=".ucas,.utoc"><small><span class=japan>　同期ツール v3.2 で画像も自動更新</span><span class=english> · Watcher 3.2 syncs icons automatically</span></small><details><summary><span class=japan>手動での画像の読み込み方</span><span class=english>Icon setup</span></summary><span class=japan>Steam の「ローカルファイルを閲覧」から下のフォルダへ。ボタンを押し、Ctrlで2ファイルを同時に選択。画像はこのブラウザ内に保存されます。</span><span class=english>Browse local files in Steam. Click Load game icons and Ctrl-select both files in the following folder. Images are cached locally.</span><br><code>AlchemyFactory / Content / Paks / AlchemyFactory-Windows.utoc + AlchemyFactory-Windows.ucas</code></details></div></details><div id=status>PC内で解析します。ファイルは送信・変更されません。</div>
+<div id="saveFeedback" role="status"></div><div id="saveChoices"></div></details><div id=artInfo><button id=artButton><span class=japan>ゲーム画像を読み込む</span><span class=english>Load game icons</span></button> <small id=artState></small><input hidden type=file multiple id=artPick accept=".ucas,.utoc"><small><span class=japan>　同期ツール v3.2 で画像も自動更新</span><span class=english> · Watcher 3.2 syncs icons automatically</span></small><details><summary><span class=japan>手動での画像の読み込み方</span><span class=english>Icon setup</span></summary><span class=japan>Steam の「ローカルファイルを閲覧」から下のフォルダへ。ボタンを押し、Ctrlで2ファイルを同時に選択。画像はこのブラウザ内に保存されます。</span><span class=english>Browse local files in Steam. Click Load game icons and Ctrl-select both files in the following folder. Images are cached locally.</span><br><code>AlchemyFactory / Content / Paks / AlchemyFactory-Windows.utoc + AlchemyFactory-Windows.ucas</code></details></div></details><div id=status>端末内で解析します。Drive保存時は集計のみ送信します。</div>
 <div id=drop><div id=gallery></div><h2>ここに .sav ファイルをドロップ</h2>販売用アイテム　／　液体の生産・消費　／　聖遺物<p class=hint>Windows のエクスプローラーのアドレス欄に下の場所を貼り付け、対象のセーブを選択してください。</p><code style="overflow-wrap:anywhere">%LOCALAPPDATA%\AlchemyFactory\Saved\SaveGames</code><p class=hint>従来の BCH-1668.csv も読み込めます（11品目のみ）。</p></div>
 <main hidden id=main>
 <nav id=tabs><button>販売用アイテム</button><button>液体・蒸気</button><button>聖遺物</button><button>収支</button></nav>
@@ -1034,7 +1034,7 @@ const dict=Object.fromEntries(`生産台帳|BCH Production Ledger
 停止・設定解除|Stop & forget
 工場のフォルダを指定すると約10秒ごとに更新を確認します|Select a factory folder to check for updates every 10 seconds.
 SaveGames 内の .sav が並ぶフォルダを選択。手動でファイルを開くと自動更新を解除します。|Choose the folder containing .sav files. Opening a file manually stops automatic updates.
-PC内で解析します。ファイルは送信・変更されません。|Local processing only. Your save stays on your device and is never modified.
+端末内で解析します。Drive保存時は集計のみ送信します。|Processed on this device. Only summaries are sent when saving to Drive.
 ここに .sav ファイルをドロップ|Drop an Alchemy Factory .sav here
 販売用アイテム　／　液体の生産・消費　／　聖遺物|Shop · Liquids · Relics · Finances
 Windows のエクスプローラーのアドレス欄に下の場所を貼り付け、対象のセーブを選択してください。|Paste this path into Windows File Explorer and select a save.
@@ -1283,7 +1283,8 @@ if(csv){let lines=new TextDecoder().decode(bytes).trim().split(/\r?\n/);if(!line
 data={rows:lines.map((l,i)=>{let a=l.split(',');if(a.length!==23||+a[0]!==i+1||/[^0-9,]/.test(l))throw Error('CSV形式エラー');return Object.fromEntries(keys.slice(0,11).map((k,j)=>[k,a.slice(j*2+1,j*2+3).map(v=>v===''?null:+v)]))}),warnings:0}
 }else data=parse(bytes)
 if(!data.rows.length)throw Error('記録がありません')
-dailyName=name;dailyWarn=data.warnings;legacy=csv;rows=data.rows;dailySave();sold=[...new Set(rows.flatMap(r=>Object.keys(r).filter(k=>r[k][1]>0)))]
+applyDaily(data,name,csv)}
+function applyDaily(data,name,csv){dailyName=name;dailyWarn=data.warnings;legacy=csv;rows=data.rows;dailySave();sold=[...new Set(rows.flatMap(r=>Object.keys(r).filter(k=>r[k][1]>0)))]
 $('day').max=$('day').value=rows.length;$('drop').hidden=true;$('main').hidden=false;$('tabs').children[2].click()
 $('status').textContent=name+'　／　'+rows.length+' 日分　'+(csv?'旧CSV・11品目のみ':'PC内で読込済み')+(data.warnings?'　読取不完全 '+data.warnings+' 件（該当値は集計対象外）':'')}
 async function read(file){if(!file)return;stop();const rid=++readGen;machineGen++;epoch++;$('status').textContent='読み込み中…';try{if(file.size>250000000)throw Error('250MB以内のファイルを選択してください');const bytes=new Uint8Array(await file.arrayBuffer());if(rid!==readGen)return;queueMachines(/\.csv$/i.test(file.name)?null:bytes,file.name);loadBytes(bytes,file.name)}catch(e){if(rid!==readGen)return;if(!pendingMachines&&!machinesBCH.length&&!$('machineStatus').textContent)$('machineStatus').textContent=e.message;$('status').textContent='読込失敗　'+e.message;$('main').hidden=true;$('drop').hidden=false}}
@@ -1757,4 +1758,130 @@ new MutationObserver(update).observe(document.documentElement,{attributes:true,a
 setInterval(update,750);update()
 })()
 
+// Drive preview. No remote scripts or requests until Connect.
+;(()=>{
+const clientId='1091569572610-jdtgt1paldq3d1bg7rvi4bmisun4om06.apps.googleusercontent.com', scope='https://www.googleapis.com/auth/drive.appdata'
+const api='https://www.googleapis.com/drive/v3/files', upload='https://www.googleapis.com/upload/drive/v3/files'
+const fileName='BCH-ledger-v1.gz', limit=4900000
+const panel=document.createElement('div')
+panel.style.cssText='background:#fff1d2;border:1px solid #ab8145;padding:12px;border-radius:9px;margin:10px 0;color:#172e48;overflow-wrap:anywhere;line-height:1.6'
+$('linkHub').prepend(panel)
+const label=(ja,eng)=>en?eng:ja
+let lastSync='',token='',until=0,locked=false
+const msg=document.createElement('div')
+msg.setAttribute('role','status')
+const fail=(ja,eng)=>{throw Error(label(ja,eng))}
+function validate(x){
+ const bad=()=>fail('集計データが不正です','Invalid summary')
+ if(x?.v!==1||!Number.isSafeInteger(x.time)||!Number.isSafeInteger(x.warnings)||!Array.isArray(x.rows)||!x.rows.length||x.rows.length>50000||!Array.isArray(x.eq)||!x.eq.length||x.eq.length>10000)bad()
+ for(const r of x.rows){
+ if(!r||typeof r!=='object'||Array.isArray(r))bad()
+ for(const [k,a] of Object.entries(r)){
+ if(k==='_bad'&&a===true)continue
+ if(!/^\w{1,100}$/.test(k)||k in Object.prototype||!Array.isArray(a)||a.length!==7||a.some(n=>n!==null&&!Number.isSafeInteger(n)))bad()
+ }}
+ let count=0
+ for(const pair of x.eq){
+ if(!Array.isArray(pair)||pair.length!==2||typeof pair[0]!=='string'||pair[0].length>220||!Number.isInteger(pair[1])||pair[1]<1||(count+=pair[1])>250000)bad()
+ let v=JSON.parse(pair[0])
+ if(!Array.isArray(v)||v.length!==2||!v.every(t=>typeof t==='string'&&/^\w{0,96}$/.test(t)&&!(t in Object.prototype))||!v[0])bad()
+ }
+ return x
+}
+async function pack(){
+ if(!dailyName||dailyName!==eqName||legacy||!machinesBCH.length||!rows.length)fail('まずSAVを読み込み、設備集計の完了を待ってください','Load a save and wait for equipment')
+ const data=JSON.stringify(validate({v:1,time:Date.now(),warnings:dailyWarn||0,rows,eq:compactEquipment(machinesBCH)}))
+ const raw=new Blob([data])
+ if(raw.size>64000000)fail('集計が大きすぎます','Summary too large')
+ return new Response(raw.stream().pipeThrough(new CompressionStream('gzip'))).blob()
+}
+async function unpack(blob){
+ if(blob.size>64000000)fail('容量超過','Too large')
+ const reader=blob.stream().pipeThrough(new DecompressionStream('gzip')).getReader()
+ let chunks=[],size=0
+ while(true){const {done,value}=await reader.read();if(done)break
+ if((size+=value.length)>64000000){await reader.cancel();fail('容量超過','Too large')}chunks.push(value)}
+ const data=validate(JSON.parse(await new Blob(chunks).text()))
+ const list=expandEquipment(data.eq)
+ if(!confirm(label('端末の表示をこの集計に切り替えます。フォルダ監視は一時停止します。','Switch to this summary and pause folder monitoring?')+'\n'+new Date(data.time).toLocaleString()+' / '+data.rows.length+label('日',' days')))return
+ window.bchPaused=true;rev++;readGen++;machineGen++;pendingMachines=null;resetResult()
+ const name='BCH · '+new Date(data.time).toISOString()
+ applyDaily(data,name,false);presentSnapshot(name,list);eqSave(name)
+ $('status').textContent=name+' / '+data.rows.length+label('日分',' days')+' / '+label('読取警告 ','Warnings ')+data.warnings
+ location.hash='ledger'
+ lastSync=new Date(data.time).toLocaleString();msg.textContent=label('集計を読み込みました ','Summary loaded ')+lastSync
+}
+function disconnect(){token='';until=0;msg.textContent=label('接続を終了しました','Disconnected');paint()}
+async function connect(){
+ if(!window.google?.accounts?.oauth2){
+ await new Promise((ok,no)=>{const el=document.createElement('script');el.src='https://accounts.google.com/gsi/client';el.onload=ok;el.onerror=()=>no(Error(label('Google認証を読み込めません。通信や拡張機能を確認してください','Google sign-in script blocked')));document.head.append(el)})
+ msg.textContent=label('「Googleでログイン」を押してください','Choose Sign in with Google');return
+ }
+ await new Promise((ok,no)=>google.accounts.oauth2.initTokenClient({client_id:clientId,scope,include_granted_scopes:false,
+ callback:r=>{if(!r.access_token||!r.scope?.split(' ').includes(scope))return no(Error(label('Googleの権限を確認してください ','Check Google permissions ')+(r.error||'drive.appdata')))
+ token=r.access_token;until=Date.now()+(r.expires_in-60)*1000;msg.textContent=label('接続中','Connected');ok()},error_callback:e=>no(Error(label('認証画面を確認してください ','Check sign-in window ')+(e.type||'popup')))}).requestAccessToken({prompt:'select_account'}))
+}
+async function request(url,opts={}){
+ if(!token||Date.now()>=until){disconnect();fail('再接続してください','Reconnect')}
+ const res=await fetch(url,{...opts,headers:{...opts.headers,Authorization:'Bearer '+token},cache:'no-store',redirect:'error'})
+ if(res.status===401)disconnect()
+ if(!res.ok)throw Error('Drive HTTP '+res.status)
+ return res
+}
+async function find(){
+ const params=new URLSearchParams({spaces:'appDataFolder',q:"trashed=false and name='"+fileName+"'",fields:'files(id,modifiedTime,size),nextPageToken',pageSize:2})
+ const {files,nextPageToken}=await (await request(api+'?'+params)).json()
+ if(files.length>1||nextPageToken)fail('重複あり。同期停止','Duplicate snapshots')
+ return files[0]
+}
+async function send(){
+ const b=await pack()
+ if(b.size>limit)fail('4.9 MB超。ファイル保存を使用してください','Over 4.9 MB. Export locally.')
+ const prev=await find()
+ if(!confirm(label('全日分の集計と設備数をDriveの専用領域に保存します。','Save all daily summaries and equipment counts to Drive?')+(prev?'\n'+label('上書き対象 ','Overwrite ')+new Date(prev.modifiedTime).toLocaleString():'')))return
+ if(prev){
+ const current=await find()
+ if(current?.id!==prev.id||current.modifiedTime!==prev.modifiedTime)fail('別端末で更新されました','Changed on another device')
+ await request(upload+'/'+encodeURIComponent(prev.id)+'?uploadType=media',{method:'PATCH',headers:{'Content-Type':'application/octet-stream'},body:b})
+ }else{
+ const sep='bch_'+crypto.randomUUID()
+ const body=new Blob(['--'+sep+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n',JSON.stringify({name:fileName,parents:['appDataFolder']}),'\r\n--'+sep+'\r\nContent-Type: application/octet-stream\r\n\r\n',b,'\r\n--'+sep+'--\r\n'])
+ await request(upload+'?uploadType=multipart',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+sep},body})
+ }
+ lastSync=new Date().toLocaleString();msg.textContent=label('Driveに保存しました ','Saved to Drive ')+lastSync
+}
+async function pull(){
+ const f=await find()
+ if(!f)fail('このアカウントに集計がありません','No summary in this account')
+ if(+f.size>limit)fail('容量超過','Too large')
+ await unpack(await (await request(api+'/'+encodeURIComponent(f.id)+'?alt=media')).blob())
+}
+async function act(fn){
+ if(locked)return
+ locked=true;paint();msg.textContent=''
+ try{await fn()}catch(e){msg.textContent=e?.message||label('接続できませんでした','Connection failed')}finally{locked=false;paint()}
+}
+function paint(){
+ panel.replaceChildren()
+ const h=document.createElement('strong')
+ h.textContent='Google Drive · '+label('テスト版','Beta')+(token?label('　接続済み',' · Connected'):'')
+ panel.append(h,document.createElement('br'))
+ const tip=document.createElement('small')
+ tip.style.cssText='display:block;color:#54371e;font-size:13px'
+ tip.textContent=label('PCで保存 → スマホで同じアカウントから読込。手動転送・テストユーザー限定。SAVと画像は送信しません。','Save on PC, then read on mobile with the same account. Manual transfer for testers. No save files or images sent.')
+ panel.append(tip)
+ const add=(ja,en,fn,disable=false)=>{
+ const b=document.createElement('button');b.type='button';b.textContent=label(ja,en);b.style.cssText='margin:4px;padding:8px;min-height:42px;white-space:normal'
+ b.disabled=disable||locked;b.onclick=()=>act(fn);panel.append(b)}
+ if(clientId){
+ if(!token)add(window.google?.accounts?.oauth2?label('Googleでログイン','Sign in with Google'):'接続',window.google?.accounts?.oauth2?'Sign in with Google':'Connect',connect)
+ else{add('Driveから読む','Read Drive',pull);add('Driveに保存','Save to Drive',send);add('切断','Disconnect',disconnect)}
+ }else panel.append(label('Google認証未設定。ファイルで受け渡しできます。','OAuth not configured. Use file transfer.'),document.createElement('br'))
+ add('集計を保存','Export',async()=>{const b=await pack(),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=fileName;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);msg.textContent=Math.ceil(b.size/1024)+' KB'})
+ add('集計を開く','Import',()=>{const f=document.createElement('input');f.type='file';f.onchange=()=>{if(f.files[0])act(()=>unpack(f.files[0]))};f.click()})
+ panel.append(msg)
+}
+setInterval(()=>{if(token&&Date.now()>=until&&!locked){disconnect();msg.textContent=label('有効期限が切れました。再接続してください','Session expired. Reconnect.')}},15000)
+paint();new MutationObserver(paint).observe(document.documentElement,{attributes:true,attributeFilter:['lang']})
+})()
 </script></html>
