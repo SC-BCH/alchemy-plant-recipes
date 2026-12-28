@@ -1900,7 +1900,8 @@ function validate(x){
 }
 async function pack(){
  if(!dailyName||dailyName!==eqName||legacy||!machinesBCH.length||!rows.length)fail('まずSAVを読み込み、設備集計の完了を待ってください','Load a save and wait for equipment')
- const data=JSON.stringify(validate({v:1,time:Date.now(),warnings:dailyWarn||0,rows,eq:compactEquipment(machinesBCH)}))
+ const transferRows=rows.map(row=>Object.fromEntries(Object.entries(row).map(([key,record])=>[key,Array.isArray(record)&&record.length===8?record.slice(0,7):record])))
+ const data=JSON.stringify(validate({v:1,time:Date.now(),warnings:dailyWarn||0,rows:transferRows,eq:compactEquipment(machinesBCH)}))
  const raw=new Blob([data])
  if(raw.size>64000000)fail('集計が大きすぎます','Summary too large')
  return new Response(raw.stream().pipeThrough(new CompressionStream('gzip'))).blob()
