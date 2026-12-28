@@ -64,7 +64,15 @@ body .body>*{min-width:0}
 <label>期首在庫<input type=number min=0></label><label>期末在庫<input type=number min=0></label><label>外部入庫<input type=number min=0 value=0></label><label>外部出庫<input type=number min=0 value=0></label><p id=result></p></div></section></div><details class="settings"><summary>集計の見方 / Notes</summary><div id=info class=hint></div></details></main>
 
 <section id="equipment" style="padding:18px;border:1px solid #508579;border-radius:12px;margin:20px auto"><h2>設備台帳 <small>試験版</small></h2><details class="settings"><summary>設備の集計について</summary><p>設備用に .sav を選択してください。保存時点の設定数を集計します。稼働実績や日産量は含みません。大型工場では数分かかる場合があります。</p>
-</details><input type="file" accept=".sav" id="machineFile" style="display:block;max-width:100%"><div><button type="button" id="machineArtButton"><span class="japan">ゲーム画像を読み込む</span><span class="english">Load game icons</span></button> <small id="machineCoverage"></small></div><p id="machineStatus" role="status"></p><select id="machineMode"><option>生産品</option><option>種・投入素材</option><option>設備・設置物</option></select> <select hidden id="installView" aria-label="設置状況 / Installation"><option value="installed">設置済み</option><option value="all">未設置も表示</option><option value="zero">未設置のみ</option></select><style>body #machineList details.absent{background:#fff5de;border:1px dashed #977243!important}body #machineList .absent strong{color:#7b371a}#installNote{grid-column:1/-1;font-size:13px;color:#553c25}</style> <input id="machineQuery" placeholder="品名・設備を検索" style="max-width:100%"> <span id="machineOrder"></span><button id="forgetEq" type="button"><span class="japan">設備の保存履歴を消す</span><span class="english">Clear saved summary</span></button><div id="machineList"></div><details><summary>表示について</summary><small>研磨機・抽出機・苗床は投入別。設備には一時保管データ等を含みます。名称は一部仮訳です。セーブ形式によっては集計漏れが生じます。</small></details></section><footer><details><summary>使い方・ライセンス</summary>非公式ファンツール　·　BCH 3.2　·　画像はローカル読込対応。販売数は店頭分のみ。注文出荷は別集計です。<br>表の行を選択すると日別グラフを表示します。自動更新はページを開いている間、選択フォルダ直下で更新日時が最新の .sav を対象にします。手動で開くと解除されます。セーブ形式の変更により読み取り不能になる場合があります。自分のセーブのみを使用してください。<p>GPL-3.0-or-later / <a href="https://github.com/SnosMe/ooz-wasm">ooz-wasm 2.0.0 · Alexander Drozdov（ソース）</a>　展開ライブラリを単一HTMLに統合。画面と集計コードはこのHTML内に収録。</p><pre>                    GNU GENERAL PUBLIC LICENSE
+</details><input type="file" accept=".sav" id="machineFile" style="display:block;max-width:100%"><div><button type="button" id="machineArtButton"><span class="japan">ゲーム画像を読み込む</span><span class="english">Load game icons</span></button> <small id="machineCoverage"></small></div><p id="machineStatus" role="status"></p><style>
+#machineMode,#installView,#eqFilter[hidden]{display:none!important}
+#eqModes,#eqFilter{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}
+#eqModes{border-block:1px solid #a88760;padding:6px 0}
+#eqModes button,#eqFilter button{font-weight:bold;min-width:0;white-space:normal;line-height:1.35}
+#eqModes button{font-size:16px}
+#eqFilter{max-width:460px}
+@media(max-width:650px){#eqModes,#eqFilter{gap:3px}#eqModes button,#eqFilter button{font-size:13px;padding:5px 2px;min-height:40px}}
+</style><div id="eqModes" role="group" aria-label="集計 / Group by"></div><div id="eqFilter" hidden role="group" aria-label="設置状況 / Installation"></div><select id="machineMode"><option>生産品</option><option>種・投入素材</option><option>設備・設置物</option></select> <select hidden id="installView" aria-label="設置状況 / Installation"><option value="installed">設置済み</option><option value="all">未設置も表示</option><option value="zero">未設置のみ</option></select><style>body #machineList details.absent{background:#fff5de;border:1px dashed #977243!important}body #machineList .absent strong{color:#7b371a}#installNote{grid-column:1/-1;font-size:13px;color:#553c25}</style> <input id="machineQuery" placeholder="品名・設備を検索" style="max-width:100%"> <span id="machineOrder"></span><button id="forgetEq" type="button"><span class="japan">設備の保存履歴を消す</span><span class="english">Clear saved summary</span></button><div id="machineList"></div><details><summary>表示について</summary><small>研磨機・抽出機・苗床は投入別。設備には一時保管データ等を含みます。名称は一部仮訳です。セーブ形式によっては集計漏れが生じます。</small></details></section><footer><details><summary>使い方・ライセンス</summary>非公式ファンツール　·　BCH 3.2　·　画像はローカル読込対応。販売数は店頭分のみ。注文出荷は別集計です。<br>表の行を選択すると日別グラフを表示します。自動更新はページを開いている間、選択フォルダ直下で更新日時が最新の .sav を対象にします。手動で開くと解除されます。セーブ形式の変更により読み取り不能になる場合があります。自分のセーブのみを使用してください。<p>GPL-3.0-or-later / <a href="https://github.com/SnosMe/ooz-wasm">ooz-wasm 2.0.0 · Alexander Drozdov（ソース）</a>　展開ライブラリを単一HTMLに統合。画面と集計コードはこのHTML内に収録。</p><pre>                    GNU GENERAL PUBLIC LICENSE
                        Version 3, 29 June 2007
 
  Copyright (C) 2007 Free Software Foundation, Inc. &lt;https://fsf.org/>
@@ -1243,6 +1251,7 @@ function language(){
  $('query').placeholder=en?'Search items':'品目を検索'
  $('lang').textContent=en?'日本語':'English'
  translate(document.body)
+ syncEqButtons()
 }
 document.querySelectorAll('option').forEach(o=>o.value=o.value)
 $('lang').onclick=()=>{en=!en;try{localStorage.setItem('bch.language',en?'en':'ja')}catch{}language();if(rows.length)render();renderMachines()}
@@ -1627,7 +1636,25 @@ async function runMachines(){
  }catch(e){if(id===machineGen){machinesBCH=[];$('machineList').replaceChildren();machineCoverage();$('machineStatus').textContent=(en?'Read failed · ':'解析できませんでした。')+e.message}}
 }
 const equipmentCatalog='TableSaw StoneCrusher Grinder EnhancedGrinder Kiln AdvancedAthanor StoneStove Refiner Processor ArcaneProcessor Cauldron AdvancedCauldron Blender AdvancedBlender Alembic AdvancedAlembic Extractor ThermalExtractor SteamHeater SteamBoiler Assembler Workbench Shaper AdvancedShaper AetherShaper ShrinkMachine Crucible StackableCrucible ParadoxCrucible AutoNursery WorldTreeNursery KnowledgeAltar BrewBarrel Hopper Cannon SmartHopper SmartCannonCeiling SmartCannon Filter Splitter Merger MetalContainer WoodContainer CheckoutTable AutoCheckout LargeStand MediumStand PotionStand JewelryStand GrandPortal ShopEntrance JunkBarrel SphereFlask ConicalFlask TrackStart TrackEnd TrackDownloader TrackUploader FreightElevator BounceShroom Candle CandleHanging Chandelier LicenseShowcase'.split(' ')
+function syncEqButtons(){
+ for(const [target,source] of [['eqModes','machineMode'],['eqFilter','installView']]){
+ const bar=$(target),select=$(source)
+ bar.hidden=target==='eqFilter'&&$('machineMode').selectedIndex!==2
+ Array.from(select.options).forEach((opt,i)=>{
+ let b=bar.children[i]
+ if(!b){
+ b=document.createElement('button');b.type='button';bar.append(b)
+ b.onclick=()=>{select.selectedIndex=i;select.dispatchEvent(new Event('change',{bubbles:true}))}
+ }
+ b.textContent=opt.textContent
+ b.classList.toggle('on',i===select.selectedIndex)
+ b.setAttribute('aria-pressed',String(i===select.selectedIndex))
+ })
+ }
+}
+syncEqButtons()
 function renderMachines(){
+ syncEqButtons()
  const opened=new Set(Array.from($('machineList').querySelectorAll('details[open]'),d=>d.dataset.key))
  const mode=$('machineMode').selectedIndex,term=$('machineQuery').value.trim().toLowerCase(),groups=new Map
  const label=k=>k?((en?enNames:jpNames)[k]||k):(en?'Not recorded':'未取得')
@@ -1695,7 +1722,7 @@ async function recover(){
  const id=epoch,v=saved('view'),raw=saved('daily'),snap=readSnapshot(),eq=saved('eq')||(!raw&&snap?[snap.name,snap.pairs]:null)
  if(v){
  positions=v.positions
- $('machineMode').selectedIndex=v.mode;$('installView').hidden=v.mode!==2;$('installView').value=v.install||'installed'
+ $('machineMode').selectedIndex=v.mode;$('installView').hidden=v.mode!==2;$('installView').value=v.install||'installed';syncEqButtons()
  $('machineQuery').value=v.controls[5]
  }
  if(eq&&!machinesBCH.length&&!epoch){
