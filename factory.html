@@ -56,9 +56,9 @@ body .body>*{min-width:0}
 <div id="saveFeedback" role="status"></div><div id="saveChoices"></div></details><div id=artInfo><button id=artButton><span class=japan>ゲーム画像を読み込む</span><span class=english>Load game icons</span></button> <small id=artState></small><input hidden type=file multiple id=artPick accept=".ucas,.utoc"><small><span class=japan>　同期ツール v3.2 で画像も自動更新</span><span class=english> · Watcher 3.2 syncs icons automatically</span></small><details><summary><span class=japan>手動での画像の読み込み方</span><span class=english>Icon setup</span></summary><span class=japan>Steam の「ローカルファイルを閲覧」から下のフォルダへ。ボタンを押し、Ctrlで2ファイルを同時に選択。画像はこのブラウザ内に保存されます。</span><span class=english>Browse local files in Steam. Click Load game icons and Ctrl-select both files in the following folder. Images are cached locally.</span><br><code>AlchemyFactory / Content / Paks / AlchemyFactory-Windows.utoc + AlchemyFactory-Windows.ucas</code></details></div></details><div id=status>端末内で解析します。Drive保存時は集計のみ送信します。</div>
 <div id=drop><div id=gallery></div><h2>ここに .sav ファイルをドロップ</h2>販売用アイテム　／　液体の生産・消費　／　聖遺物<p class=hint>Windows のエクスプローラーのアドレス欄に下の場所を貼り付け、対象のセーブを選択してください。</p><code style="overflow-wrap:anywhere">%LOCALAPPDATA%\AlchemyFactory\Saved\SaveGames</code><p class=hint>従来の BCH-1668.csv も読み込めます（11品目のみ）。</p></div>
 <main hidden id=main>
-<nav id=tabs><button>販売用アイテム</button><button>液体・蒸気</button><button>聖遺物</button><button>収支</button></nav>
+<nav id=tabs><button>生産・販売</button><button>液体・蒸気</button><button>聖遺物</button><button>収支</button></nav>
 <div class=row><div>終了日 <input id=day type=number min=1> <button id=last>最新</button></div><select id=period><option value=1>当日</option><option value=3>直近3日</option><option selected value=7>直近7日</option><option value=30>直近30日</option><option value=90>直近90日</option><option value=99999>全期間</option></select><span id="metricView"></span><select hidden id="sortBCH" aria-label="並び順"><option value="default">標準順</option><option value="make">生産順</option><option value="sell">販売順</option></select><input id=query placeholder="品目を検索"><button id=csv>日別CSV保存</button></div>
-<div id=fluidfilters hidden><select id=fluidmode><option value="active">期間内に生産・消費の記録あり</option><option value="all">過去の液体も表示</option></select></div><div id=filters style="margin-top:12px"><select id=category><option value="">全分類</option><option>雑貨</option><option>装飾・宝石</option><option>ポーション</option><option>飲料</option><option>その他</option></select> <select id=scope><option value="period">期間内に販売</option><option value="history">過去に販売</option><option value="prod">期間内に生産した販売対象品</option><option value="mats">中間素材（原料含む）</option><option value="allmade">生産した全品目</option></select></div><small id="metricNote"></small><div class=cards id=cards></div>
+<div id=fluidfilters hidden><select id=fluidmode><option value="active">期間内に生産・消費の記録あり</option><option value="all">過去の液体も表示</option></select></div><div id=filters style="margin-top:12px"><style>#prodShort{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px}#prodShort button{padding:6px 12px;font-weight:bold}#prodShort button[aria-pressed=true]{background:#345982!important;color:#fff!important}</style><div id=prodShort><button data-key="period">期間内に販売</button><button data-key="mats">中間素材</button><button data-key="cat">触媒</button><button data-key="ing">インゴット</button></div><select id=category><option value="">全分類</option><option>雑貨</option><option>装飾・宝石</option><option>ポーション</option><option>飲料</option><option>その他</option></select> <select id=scope><option value="period">期間内に販売</option><option value="history">過去に販売</option><option value="prod">期間内に生産した販売対象品</option><option value="mats">中間素材（原料含む）</option><option value="cat">触媒</option><option value="ing">インゴット</option><option value="allmade">生産した全品目</option></select></div><small id="metricNote"></small><div class=cards id=cards></div>
 <div class=body><section class=scroll><table><thead id=head></thead><tbody id=items></tbody></table></section>
 <section><div id=detail></div><div id=stocks hidden><hr><b>期間消費量の計算</b><details><summary>計算方法</summary><p class=hint>期首在庫 ＋ 生産 ＋ 外部入庫 − 期末在庫 − 外部出庫。販売・出荷分は外部出庫に含めてください。入力は品目・期間の変更でリセットされます。</p></details>
 <label>期首在庫<input type=number min=0></label><label>期末在庫<input type=number min=0></label><label>外部入庫<input type=number min=0 value=0></label><label>外部出庫<input type=number min=0 value=0></label><p id=result></p></div></section></div><details class="settings"><summary>集計の見方 / Notes</summary><div id=info class=hint></div></details></main>
@@ -1128,6 +1128,10 @@ SaveGames 内の .sav が並ぶフォルダを選択。手動でファイルを�
 Windows のエクスプローラーのアドレス欄に下の場所を貼り付け、対象のセーブを選択してください。|Paste this path into Windows File Explorer and select a save.
 従来の BCH-1668.csv も読み込めます（11品目のみ）。|Legacy BCH-1668.csv is supported for 11 items only.
 販売用アイテム|Shop
+生産・販売|Production & sales
+触媒|Catalysts
+インゴット|Ingots
+中間素材|Materials
 液体・蒸気|Liquids & steam
 聖遺物|Relics
 収支|Finances
@@ -1308,13 +1312,15 @@ $('machineOrder').onclick=e=>{
 machineSort()
 
 
+$('prodShort').onclick=ev=>{let key=ev.target.dataset.key;if(!key)return;$('scope').value=key;$('category').value='';$('query').value='';render()}
 function render(){
+for(const b of $('prodShort').children)b.setAttribute('aria-pressed',String(b.dataset.key===$('scope').value))
 $('metricView').hidden=tab===3
 $('metricNote').textContent=''
 end=Math.max(1,Math.min(rows.length,Math.floor(+$('day').value)||rows.length));$('day').value=end;start=Math.max(1,end-$('period').value+1)
 $('query').hidden=tab===3;$('filters').hidden=tab!==0;$('fluidfilters').hidden=tab!==1
 if(tab===3){Array.from($('tabs').children).forEach((b,i)=>b.classList.toggle('on',tab===i));return finance()}let fluid=tab===1,ids=tab===2?relic:fluid?[...liquid,'STEAM'].filter(k=>$('fluidmode').value==='all'?rows.some(r=>r[k]):total(k,0)>0||total(k,2)>0):($('scope').value==='prod'?groups.flat().filter(k=>total(k,0)>0):sold.filter(k=>$('scope').value==='history'||total(k,1)>0)).filter(k=>!relic.includes(k)&&(!$('category').value||group(k)===$('category').value)),q=$('query').value.toLowerCase()
-if(tab===0&&["mats","allmade"].includes($("scope").value)){ids=[...new Set(rows.slice(start-1,end).flatMap(r=>Object.keys(r)))].filter(k=>k!=="_bad"&&k!=="None"&&total(k,0)>0&&($("scope").value==="allmade"||materialIDs.has(enNames[k]||k)||materialIDs.has(k))&&(!$("category").value||group(k)===$("category").value))}visible=ids.filter(k=>[k,enNames[k],jpNames[k]].join(' ').toLowerCase().includes(q))
+if(tab===0&&["mats","allmade","cat","ing"].includes($("scope").value)){ids=[...new Set(rows.slice(start-1,end).flatMap(r=>Object.keys(r)))].filter(k=>k!=="_bad"&&k!=="None"&&total(k,0)>0&&($("scope").value==="cat"?/^Catalyst\d+$/i.test(k):$("scope").value==="ing"?/Ingot(?:_Alt)?$/i.test(k):$("scope").value==="allmade"||materialIDs.has(enNames[k]||k)||materialIDs.has(k))&&(!$("category").value||group(k)===$("category").value))}visible=ids.filter(k=>[k,enNames[k],jpNames[k]].join(' ').toLowerCase().includes(q))
 const compare=isCompare(),t=trSort
 const cols=compare?[['name',t('品目','Item')],['avg',t('日平均生産','Made/day')],['rate',fluid?t('日平均消費','Used/day'):t('日平均販売','Sold/day')],['delta',t('生産前期比','Prod. %')],...(fluid?[['net',t('生産−消費','Net')]]:[])]:[['name',t('品目','Item')],['last',t('最終日生産','Last made')],['sold',fluid?t('最終日消費','Last used'):t('最終日販売','Last sold')],['prod',t('期間生産','Made')],['out',fluid?t('期間消費','Used'):t('期間販売','Sold')]]
 let order=orderFor(ledgerKey(),compare?'avg':primary())
