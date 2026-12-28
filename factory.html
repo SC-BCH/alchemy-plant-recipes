@@ -70,9 +70,9 @@ body .body>*{min-width:0}
 #eqModes{border-block:1px solid #a88760;padding:6px 0}
 #eqModes button,#eqFilter button{font-weight:bold;min-width:0;white-space:normal;line-height:1.35}
 #eqModes button{font-size:16px}
-#eqFilter{max-width:460px}
+#eqFilter{grid-template-columns:repeat(2,minmax(0,1fr));max-width:310px}
 @media(max-width:650px){#eqModes,#eqFilter{gap:3px}#eqModes button,#eqFilter button{font-size:13px;padding:5px 2px;min-height:40px}}
-</style><div id="eqModes" role="group" aria-label="集計 / Group by"></div><div id="eqFilter" hidden role="group" aria-label="設置状況 / Installation"></div><select id="machineMode"><option>生産品</option><option>種・投入素材</option><option>設備・設置物</option></select> <select hidden id="installView" aria-label="設置状況 / Installation"><option value="installed">設置済み</option><option value="all">未設置も表示</option><option value="zero">未設置のみ</option></select><style>body #machineList details.absent{background:#fff5de;border:1px dashed #977243!important}body #machineList .absent strong{color:#7b371a}#installNote{grid-column:1/-1;font-size:13px;color:#553c25}</style> <input id="machineQuery" placeholder="品名・設備を検索" style="max-width:100%"> <span id="machineOrder"></span><button id="forgetEq" type="button"><span class="japan">設備の保存履歴を消す</span><span class="english">Clear saved summary</span></button><div id="machineList"></div><details><summary>表示について</summary><small>研磨機・抽出機・苗床は投入別。設備には一時保管データ等を含みます。名称は一部仮訳です。セーブ形式によっては集計漏れが生じます。</small></details></section><footer><details><summary>使い方・ライセンス</summary>非公式ファンツール　·　BCH 3.2　·　画像はローカル読込対応。販売数は店頭分のみ。注文出荷は別集計です。<br>表の行を選択すると日別グラフを表示します。自動更新はページを開いている間、選択フォルダ直下で更新日時が最新の .sav を対象にします。手動で開くと解除されます。セーブ形式の変更により読み取り不能になる場合があります。自分のセーブのみを使用してください。<p>GPL-3.0-or-later / <a href="https://github.com/SnosMe/ooz-wasm">ooz-wasm 2.0.0 · Alexander Drozdov（ソース）</a>　展開ライブラリを単一HTMLに統合。画面と集計コードはこのHTML内に収録。</p><pre>                    GNU GENERAL PUBLIC LICENSE
+</style><div id="eqModes" role="group" aria-label="集計 / Group by"></div><div id="eqFilter" hidden role="group" aria-label="設置状況 / Installation"></div><select id="machineMode"><option>生産品</option><option>種・投入素材</option><option>設備・設置物</option></select> <select hidden id="installView" aria-label="設置状況 / Installation"><option value="installed">設置済み</option><option value="zero">未設置</option></select><style>body #machineList details.absent{background:#fff5de;border:1px dashed #977243!important}body #machineList .absent strong{color:#7b371a}#installNote{grid-column:1/-1;font-size:13px;color:#553c25}</style> <input id="machineQuery" placeholder="品名・設備を検索" style="max-width:100%"> <span id="machineOrder"></span><button id="forgetEq" type="button"><span class="japan">設備の保存履歴を消す</span><span class="english">Clear saved summary</span></button><div id="machineList"></div><details><summary>表示について</summary><small>研磨機・抽出機・苗床は投入別。設備には一時保管データ等を含みます。名称は一部仮訳です。セーブ形式によっては集計漏れが生じます。</small></details></section><footer><details><summary>使い方・ライセンス</summary>非公式ファンツール　·　BCH 3.2　·　画像はローカル読込対応。販売数は店頭分のみ。注文出荷は別集計です。<br>表の行を選択すると日別グラフを表示します。自動更新はページを開いている間、選択フォルダ直下で更新日時が最新の .sav を対象にします。手動で開くと解除されます。セーブ形式の変更により読み取り不能になる場合があります。自分のセーブのみを使用してください。<p>GPL-3.0-or-later / <a href="https://github.com/SnosMe/ooz-wasm">ooz-wasm 2.0.0 · Alexander Drozdov（ソース）</a>　展開ライブラリを単一HTMLに統合。画面と集計コードはこのHTML内に収録。</p><pre>                    GNU GENERAL PUBLIC LICENSE
                        Version 3, 29 June 2007
 
  Copyright (C) 2007 Free Software Foundation, Inc. &lt;https://fsf.org/>
@@ -1246,7 +1246,7 @@ function translate(node){
  }else if(!['SCRIPT','PRE','CODE','STYLE'].includes(node.nodeName))node.childNodes.forEach(translate)
 }
 function language(){
- Array.from($('installView').options).forEach((o,i)=>o.textContent=(en?['Installed','Include uninstalled','Uninstalled only']:['設置済み','未設置も表示','未設置のみ'])[i])
+ Array.from($('installView').options).forEach((o,i)=>o.textContent=(en?['Installed','Uninstalled']:['設置済み','未設置'])[i])
  document.documentElement.lang=en?'en':'ja';document.title=en?'BCH | Alchemy Factory Ledger':'BCH | 生産台帳'
  $('query').placeholder=en?'Search items':'品目を検索'
  $('lang').textContent=en?'日本語':'English'
@@ -1668,14 +1668,14 @@ function renderMachines(){
  picker.hidden=mode!==2
  const view=mode===2?picker.value:'installed'
  
- if(view!=='installed'&&machinesBCH.length){
+ if(view==='zero'&&machinesBCH.length){
  const found=new Set(Array.from(groups.keys(),k=>k.replace(/_?Sym$/,'')))
- if(view==='zero')groups.clear()
+ groups.clear()
  for(const k of equipmentCatalog)if(!found.has(k)){groups.set(k,{n:0,lines:new Map})}
  }
  const [sortField,dirOrder]=machineSort()
  $('machineList').innerHTML=Array.from(groups).sort((a,b)=>compareVals(sortField==='name'?label(a[0]):a[1].n,sortField==='name'?label(b[0]):b[1].n,dirOrder)).filter(([k,g])=>[k,...g.lines.keys()].some(x=>[x,enNames[x],jpNames[x]].join(' ').toLowerCase().includes(term))).map(([k,g])=>!g.n?'<details class="absent" data-key="'+esc(k)+'"><summary>'+icon(k)+' '+esc(label(k))+'<strong>'+(en?'0 units':'0基')+'</strong></summary><p>'+esc(k)+(en?' · Not found in this snapshot':'　この集計で検出なし')+'</p></details>':'<details data-key="'+esc(k)+'" '+(opened.has(k)?'open':'')+' style="padding:10px;border-bottom:1px solid #508579"><summary style="cursor:pointer">'+icon(k)+' '+esc(label(k))+'　<strong>'+g.n.toLocaleString()+(mode===2?'件':'基')+'</strong></summary>'+Array.from(g.lines,([x,n])=>'<p>'+(x&&x!=='None'?icon(x)+' ':'')+esc(label(x))+'　'+n+'</p>').join('')+'</details>').join('')||(en?'No matches':'該当なし')
- if(view!=='installed'&&machinesBCH.length){
+ if(view==='zero'&&machinesBCH.length){
  const note=document.createElement('div');note.id='installNote'
  note.textContent=en?'0 units = not detected in this snapshot. Checked '+equipmentCatalog.length+' equipment types. Unlisted types are excluded.':'0基はこの集計で未検出。照合対象は設備'+equipmentCatalog.length+'種類。対象外の設備は0基に含めません。'
  $('machineList').prepend(note)
@@ -1722,7 +1722,7 @@ async function recover(){
  const id=epoch,v=saved('view'),raw=saved('daily'),snap=readSnapshot(),eq=saved('eq')||(!raw&&snap?[snap.name,snap.pairs]:null)
  if(v){
  positions=v.positions
- $('machineMode').selectedIndex=v.mode;$('installView').hidden=v.mode!==2;$('installView').value=v.install||'installed';syncEqButtons()
+ $('machineMode').selectedIndex=v.mode;$('installView').hidden=v.mode!==2;$('installView').value=v.install==='zero'?'zero':'installed';syncEqButtons()
  $('machineQuery').value=v.controls[5]
  }
  if(eq&&!machinesBCH.length&&!epoch){
