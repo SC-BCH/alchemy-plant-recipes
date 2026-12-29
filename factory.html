@@ -56,7 +56,7 @@ body .body>*{min-width:0}
 <div id="saveFeedback" role="status"></div><div id="saveChoices"></div></details><div id=artInfo><button id=artButton><span class=japan>ゲーム画像を読み込む</span><span class=english>Load game icons</span></button> <small id=artState></small><input hidden type=file multiple id=artPick accept=".ucas,.utoc"><small><span class=japan>　同期ツール v3.2 で画像も自動更新</span><span class=english> · Watcher 3.2 syncs icons automatically</span></small><details><summary><span class=japan>手動での画像の読み込み方</span><span class=english>Icon setup</span></summary><span class=japan>Steam の「ローカルファイルを閲覧」から下のフォルダへ。ボタンを押し、Ctrlで2ファイルを同時に選択。画像はこのブラウザ内に保存されます。</span><span class=english>Browse local files in Steam. Click Load game icons and Ctrl-select both files in the following folder. Images are cached locally.</span><br><code>AlchemyFactory / Content / Paks / AlchemyFactory-Windows.utoc + AlchemyFactory-Windows.ucas</code></details></div></details><div id=status>端末内で解析します。Drive保存時は集計のみ送信します。</div>
 <div id=drop><div id=gallery></div><h2>ここに .sav ファイルをドロップ</h2>販売用アイテム　／　液体の生産・消費　／　聖遺物<p class=hint>Windows のエクスプローラーのアドレス欄に下の場所を貼り付け、対象のセーブを選択してください。</p><code style="overflow-wrap:anywhere">%LOCALAPPDATA%\AlchemyFactory\Saved\SaveGames</code><p class=hint>従来の BCH-1668.csv も読み込めます（11品目のみ）。</p></div>
 <main hidden id=main>
-<style>body #tabs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}body #tabs button{min-width:0;white-space:normal}@media(max-width:760px){body #tabs{grid-template-columns:repeat(4,minmax(0,1fr))}}</style><nav id=tabs><button>生産・販売</button><button>中間素材</button><button>触媒</button><button>インゴット</button><button>液体・蒸気</button><button>聖遺物</button><button>収支</button></nav>
+<style>body #tabs{display:grid;grid-template-columns:repeat(8,minmax(0,1fr))}body #tabs button{min-width:0;white-space:normal}@media(max-width:760px){body #tabs{grid-template-columns:repeat(4,minmax(0,1fr))}}</style><nav id=tabs><button>生産・販売</button><button>中間素材</button><button>触媒</button><button>インゴット</button><button>液体・蒸気</button><button>聖遺物</button><button>収支</button><button>購入品</button></nav>
 <div class=row><div>終了日 <input id=day type=number min=1> <button id=last>最新</button></div><select id=period><option value=1>当日</option><option value=3>直近3日</option><option selected value=7>直近7日</option><option value=30>直近30日</option><option value=90>直近90日</option><option value=99999>全期間</option></select><span id="metricView"></span><select hidden id="sortBCH" aria-label="並び順"><option value="default">標準順</option><option value="make">生産順</option><option value="sell">販売順</option></select><input id=query placeholder="品目を検索"><button id=csv>日別CSV保存</button></div>
 <div id=fluidfilters hidden><select id=fluidmode><option value="active">期間内に生産・消費の記録あり</option><option value="all">過去の液体も表示</option></select></div><div id=filters style="margin-top:12px"><select id=category><option value="">全分類</option><option>雑貨</option><option>装飾・宝石</option><option>ポーション</option><option>飲料</option><option>その他</option></select> <select id=scope><option value="period">期間内に販売</option><option value="history">過去に販売</option><option value="prod">期間内に生産した販売対象品</option><option value="allmade">生産した全品目</option><option hidden value="mats">中間素材</option><option hidden value="cat">触媒</option><option hidden value="ing">インゴット</option></select></div><small id="metricNote"></small><div class=cards id=cards></div>
 <div class=body><section class=scroll><table><thead id=head></thead><tbody id=items></tbody></table></section>
@@ -1143,6 +1143,7 @@ Windows のエクスプローラーのアドレス欄に下の場所を貼り付
 液体・蒸気|Liquids & steam
 聖遺物|Relics
 収支|Finances
+購入品|Purchases
 終了日|Through day
 最新|Latest
 当日|One day
@@ -1322,13 +1323,81 @@ $('machineOrder').onclick=e=>{
 machineSort()
 
 
+let buySort=2,buyDir=-1
+function purchaseQty(row,k){
+ if(!row||row._bad)return null
+ const v=row[k]
+ if(v)return Number.isFinite(v[7])?v[7]:null
+ return purchaseDays.has(row)?0:null
+}
+let purchaseDays=new WeakSet()
+function purchases(){
+ const days=rows.slice(start-1,end),keys=new Set(Object.keys(prices).filter(k=>k!=='CashRegister'))
+ purchaseDays=new WeakSet()
+ for(const day of days){
+  for(const [k,v] of Object.entries(day)){
+   if(Number.isFinite(v[7]))purchaseDays.add(day)
+   if(v[7]>0)keys.add(k)
+  }
+ }
+ const total=a=>a.some(x=>x==null)?null:sum(a)
+ const q=$('query').value.trim().toLowerCase()
+ const data=new Map()
+ for(const k of keys){
+  if(![k,jpNames[k],enNames[k]].join(' ').toLowerCase().includes(q))continue
+  const a=days.map(d=>purchaseQty(d,k)),n=total(a)
+  data.set(k,[label(k),a.at(-1),n,n==null||!prices[k]?null:n*prices[k]])
+ }
+ visible=[...data.keys()].sort((a,b)=>{
+  const x=data.get(a)[buySort],y=data.get(b)[buySort]
+  return x==null||y==null?(x==null)-(y==null):buyDir*(buySort?x-y:x.localeCompare(y,en?'en':'ja'))
+ })
+ if(!visible.includes(selected))selected=visible[0]||''
+ const vals=[...data.values()],qty=total(vals.map(v=>v[2])),cost=total(vals.map(v=>v[3]))
+ const num=x=>x==null?'—':fmt(x)
+ const names=en?['Item','Last day','Period','Est. cost']:['品目','最終日購入','期間購入','推定仕入額']
+ $('cards').innerHTML=[[start+'〜'+end+(en?' days':' 日目'),visible.length+(en?' items':' 品目')],[en?'Units purchased':'期間購入数',num(qty)],[names[3],cash(cost)]].map(([a,b])=>'<div class=card><small>'+a+'</small><strong style="font-size:18px">'+b+'</strong></div>').join('')
+ $('metricNote').textContent=qty==null?(en?'— Missing records. Reload the original SAV for purchase counts.':'— は記録不足です。購入数を取得するには元のSAVを読み込んでください。'):(en?'Restocks × reference prices. Totals follow search.':'補充数 × 参考単価で推定。合計は検索結果に連動します。')
+ $('info').textContent=en?'Zero means no restock recorded on days with item data.':'0は品目データがある日に補充記録がないことを示します。'
+ $('head').innerHTML='<tr>'+names.map((n,i)=>'<th><button class="orderBtn">'+n+(i===buySort?(buyDir===1?' ▲':' ▼'):' ↕')+'</button></th>').join('')+'</tr>'
+ Array.from($('head').querySelectorAll('button')).forEach((b,i)=>b.onclick=()=>{buyDir=i===buySort?-buyDir:i?-1:1;buySort=i;purchases()})
+ $('items').innerHTML=visible.map((k,i)=>{
+  const [name,last,n,c]=data.get(k)
+  return '<tr tabindex="0" data-i="'+i+'"><td>'+icon(k)+esc(name)+'</td><td>'+num(last)+'</td><td>'+num(n)+'</td><td style="white-space:normal">'+cash(c)+'</td></tr>'
+ }).join('')
+ $('stocks').hidden=true
+ buyDetail()
+}
+function buyDetail(){
+ const k=selected
+ Array.from($('items').children).forEach((r,i)=>r.classList.toggle('sel',visible[i]===k))
+ if(!k){$('detail').textContent=en?'No matching items':'該当する品目がありません';return}
+ const a=rows.slice(start-1,end).map(d=>purchaseQty(d,k)),peak=Math.max(1,...a)
+ let svg='<svg id="chart" viewBox="0 0 420 216">'
+ for(let i=0;i<=4;i++){
+  const y=16+i*41
+  svg+='<path d="M84 '+y+' H405" stroke="#ceb38a"/><text x="78" y="'+(y+4)+'" text-anchor="end" fill="#514131">'+fmt(peak*(4-i)/4)+'</text>'
+ }
+ let prev=null
+ a.forEach((v,i)=>{
+  const x=a.length===1?244:84+i*321/(a.length-1),y=180-164*v/peak
+  if(v!=null){
+   if(prev)svg+='<path d="M'+prev+' L'+x+' '+y+'" stroke="#246994" stroke-width="2"/>'
+   if(a.length<=90||!prev)svg+='<circle cx="'+x+'" cy="'+y+'" r="3" fill="#246994"><title>'+fmt(v)+'</title></circle>'
+  }
+  prev=v==null?null:x+' '+y
+ })
+ const suffix=en?' days':'日'
+ $('detail').innerHTML='<h2>'+icon(k)+esc(label(k))+'</h2><b>'+(en?'Daily purchases':'日別購入数')+'</b>'+svg+'<text x="84" y="205">'+start+suffix+'</text><text x="405" y="205" text-anchor="end">'+end+suffix+'</text></svg><p>'+(en?'Unit price · ':'参考単価　')+cash(prices[k])+'</p>'
+}
+
 function render(){
 const active=tab?tab+3:Math.max(0,['period','mats','cat','ing'].indexOf($('scope').value));$('filters').style.display=active===0?'':'none'
-$('metricView').hidden=tab===3
+$('metricView').hidden=tab>=3
 $('metricNote').textContent=''
 end=Math.max(1,Math.min(rows.length,Math.floor(+$('day').value)||rows.length));$('day').value=end;start=Math.max(1,end-$('period').value+1)
 $('query').hidden=tab===3;$('filters').hidden=tab!==0;$('fluidfilters').hidden=tab!==1
-if(tab===3){Array.from($('tabs').children).forEach((b,i)=>b.classList.toggle('on',active===i));return finance()}let fluid=tab===1,ids=tab===2?relic:fluid?[...liquid,'STEAM'].filter(k=>$('fluidmode').value==='all'?rows.some(r=>r[k]):total(k,0)>0||total(k,2)>0):($('scope').value==='prod'?groups.flat().filter(k=>total(k,0)>0):sold.filter(k=>$('scope').value==='history'||total(k,1)>0)).filter(k=>!relic.includes(k)&&(!$('category').value||group(k)===$('category').value)),q=$('query').value.toLowerCase()
+if(tab>=3){Array.from($('tabs').children).forEach((b,i)=>b.classList.toggle('on',active===i));return tab===4?purchases():finance()}let fluid=tab===1,ids=tab===2?relic:fluid?[...liquid,'STEAM'].filter(k=>$('fluidmode').value==='all'?rows.some(r=>r[k]):total(k,0)>0||total(k,2)>0):($('scope').value==='prod'?groups.flat().filter(k=>total(k,0)>0):sold.filter(k=>$('scope').value==='history'||total(k,1)>0)).filter(k=>!relic.includes(k)&&(!$('category').value||group(k)===$('category').value)),q=$('query').value.toLowerCase()
 if(tab===0&&["mats","allmade","cat","ing"].includes($("scope").value)){ids=[...new Set(rows.slice(start-1,end).flatMap(r=>Object.keys(r)))].filter(k=>k!=="_bad"&&k!=="None"&&total(k,0)>0&&($("scope").value==="cat"?/^Catalyst\d+$/i.test(k):$("scope").value==="ing"?/Ingot(?:_Alt)?$/i.test(k):$("scope").value==="allmade"||materialIDs.has(enNames[k]||k)||materialIDs.has(k))&&(!$("category").value||group(k)===$("category").value))}visible=ids.filter(k=>[k,enNames[k],jpNames[k]].join(' ').toLowerCase().includes(q))
 const compare=isCompare(),t=trSort
 const cols=compare?[['name',t('品目','Item')],['avg',t('日平均生産','Made/day')],['rate',fluid?t('日平均消費','Used/day'):t('日平均販売','Sold/day')],['delta',t('生産前期比','Prod. %')],...(fluid?[['net',t('生産−消費','Net')]]:[])]:[['name',t('品目','Item')],['last',t('最終日生産','Last made')],['sold',fluid?t('最終日消費','Last used'):t('最終日販売','Last sold')],['prod',t('期間生産','Made')],['out',fluid?t('期間消費','Used'):t('期間販売','Sold')]]
@@ -1375,12 +1444,19 @@ active=sum(a)
 document.querySelectorAll('#stocks input').forEach((x,i)=>x.value=i<2?'':0);calc()}
 function calc(){let v=Array.from(document.querySelectorAll('#stocks input'),x=>x.valueAsNumber),z=active+v[0]-v[1]+v[2]-v[3];$('result').textContent=active==null?'生産記録なし':v.some(x=>!Number.isFinite(x)||x<0)?'期首と期末の在庫を入力してください':z<0?'在庫と入出庫を確認してください':'算出した期間消費量　'+fmt(z)}
 $('stocks').oninput=calc
-$('items').onclick=e=>{if(tab===3)return;let t=e.target.closest('tr');if(t){selected=visible[t.dataset.i];detail()}}
+$('items').onclick=e=>{if(tab===3)return;let t=e.target.closest('tr');if(t){selected=visible[t.dataset.i];tab===4?buyDetail():detail()}}
 $('items').onkeydown=e=>{if(e.key==='Enter')e.target.click()}
 Array.from($('tabs').children).forEach((x,i)=>x.onclick=()=>{tab=i<4?0:i-3;if(!tab){$('scope').value=['period','mats','cat','ing'][i];$('category').value=''}selected='';$('query').value='';render()})
 $('fluidmode').onchange=$('category').onchange=$('scope').onchange=$('query').oninput=$('day').onchange=$('period').onchange=render
 $('last').onclick=()=>{$('day').value=rows.length;render()}
-$('csv').onclick=()=>{if(tab===3)return saveFinance();let out=[en?'Day,Item,ID,Produced,Sold,Usage,Orders':'日,品目,ID,生産,販売,消費記録,注文出荷'];for(let d=start;d<=end;d++)for(let k of visible){let [a,b,c,f]=rows[d-1][k]||[];out.push([d,label(k),k,a,b,c||'',f].join(','))}
+$('csv').onclick=()=>{if(tab===3)return saveFinance();let out
+if(tab===4){
+ out=[en?'Day,Item,ID,Purchased,EstimatedCost_C':'日,品目,ID,購入数,推定仕入額_C']
+ for(let d=start;d<=end;d++)for(const k of visible){
+  const v=purchaseQty(rows[d-1],k)
+  out.push([d,label(k),k,v,v==null||!prices[k]?'':v*prices[k]].join(','))
+ }
+}else{out=[en?'Day,Item,ID,Produced,Sold,Usage,Orders':'日,品目,ID,生産,販売,消費記録,注文出荷'];for(let d=start;d<=end;d++)for(let k of visible){let [a,b,c,f]=rows[d-1][k]||[];out.push([d,label(k),k,a,b,c||'',f].join(','))}}
 let link=document.createElement('a');link.href=URL.createObjectURL(new Blob(['\ufeff'+out.join('\r\n')],{type:'text/csv'}));link.download='BCH-'+start+'-'+end+'.csv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000)}
 function loadBytes(bytes,name){
 let csv=/\.csv$/i.test(name),data
