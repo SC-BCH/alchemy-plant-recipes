@@ -1458,17 +1458,17 @@ if(tab===4){
  }
 }else{out=[en?'Day,Item,ID,Produced,Sold,Usage,Orders':'日,品目,ID,生産,販売,消費記録,注文出荷'];for(let d=start;d<=end;d++)for(let k of visible){let [a,b,c,f]=rows[d-1][k]||[];out.push([d,label(k),k,a,b,c||'',f].join(','))}}
 let link=document.createElement('a');link.href=URL.createObjectURL(new Blob(['\ufeff'+out.join('\r\n')],{type:'text/csv'}));link.download='BCH-'+start+'-'+end+'.csv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000)}
-function loadBytes(bytes,name){
+function loadBytes(bytes,name,file,folder){
 let csv=/\.csv$/i.test(name),data
 if(csv){let lines=new TextDecoder().decode(bytes).trim().split(/\r?\n/);if(!lines.shift().startsWith('日次記録番号,水星生産,'))throw Error('BCH-1668.csv 専用です')
 data={rows:lines.map((l,i)=>{let a=l.split(',');if(a.length!==23||+a[0]!==i+1||/[^0-9,]/.test(l))throw Error('CSV形式エラー');return Object.fromEntries(keys.slice(0,11).map((k,j)=>[k,a.slice(j*2+1,j*2+3).map(v=>v===''?null:+v)]))}),warnings:0}
 }else {data=parse(bytes);historyByFile.set(bytes,data)}
 if(!data.rows.length)throw Error('記録がありません')
-applyDaily(data,name,csv)}
-function applyDaily(data,name,csv){dailyName=name;dailyWarn=data.warnings;legacy=csv;rows=data.rows;dailySave();sold=[...new Set(rows.flatMap(r=>Object.keys(r).filter(k=>r[k][1]>0)))]
+applyDaily(data,name,csv,file,folder)}
+function applyDaily(data,name,csv,file,folder){slotSource=null;if(file&&!csv)noteSlot(file,folder);dailyName=name;dailyWarn=data.warnings;legacy=csv;rows=data.rows;dailySave();sold=[...new Set(rows.flatMap(r=>Object.keys(r).filter(k=>r[k][1]>0)))]
 $('day').max=$('day').value=rows.length;$('drop').hidden=true;$('main').hidden=false;$('tabs').children[5].click()
 $('status').textContent=name+'　／　'+rows.length+' 日分　'+(csv?'旧CSV・11品目のみ':'PC内で読込済み')+(data.warnings?'　読取不完全 '+data.warnings+' 件（該当値は集計対象外）':'')}
-async function read(file){if(!file)return;stop();const rid=++readGen;machineGen++;epoch++;$('status').textContent='読み込み中…';try{if(file.size>250000000)throw Error('250MB以内のファイルを選択してください');const bytes=new Uint8Array(await file.arrayBuffer());if(rid!==readGen)return;queueMachines(/\.csv$/i.test(file.name)?null:bytes,file.name);loadBytes(bytes,file.name)}catch(e){if(rid!==readGen)return;if(!pendingMachines&&!machinesBCH.length&&!$('machineStatus').textContent)$('machineStatus').textContent=e.message;$('status').textContent='読込失敗　'+e.message;$('main').hidden=true;$('drop').hidden=false}}
+async function read(file,folder){if(!file)return;stop();slotSource=null;const rid=++readGen;machineGen++;epoch++;$('status').textContent='読み込み中…';try{if(file.size>250000000)throw Error('250MB以内のファイルを選択してください');const bytes=new Uint8Array(await file.arrayBuffer());if(rid!==readGen)return;queueMachines(/\.csv$/i.test(file.name)?null:bytes,file.name);loadBytes(bytes,file.name,file,folder)}catch(e){if(rid!==readGen)return;if(!pendingMachines&&!machinesBCH.length&&!$('machineStatus').textContent)$('machineStatus').textContent=e.message;$('status').textContent='読込失敗　'+e.message;$('main').hidden=true;$('drop').hidden=false}}
 $('open').onclick=()=>$('pick').click()
 $('pick').onchange=e=>{read(e.target.files[0]);e.target.value=''}
 document.ondragover=e=>e.preventDefault();document.ondrop=e=>{e.preventDefault();read(e.dataTransfer.files[0])}
@@ -1501,23 +1501,43 @@ async function receiveIcons(file,id){
  if(id===rev)artSyncKey=key
 }
 
+let slotSource=null,slotFolder=null,slotGroups=[]
+function autoSlot(name){return /^AutoSave[0-2]\.sav$/i.test(name)}
+function slotName(name){
+ const m=/^(AutoSave[0-2]|SaveGame[0-9])\.sav$/i.exec(name)
+ return m?(autoSlot(name)?(en?'Autosave ':'オートセーブ'):(en?'Save ':'セーブ'))+m[1].slice(-1):name
+}
+function noteSlot(file,folder){
+ slotSource={name:file.name,folder:folder?.name||'',modified:file.lastModified,size:file.size}
+ if(folder)slotFolder=folder
+}
+function slotDescription(){
+ const a=slotSource
+ if(!a||a.name!==dailyName)return ''
+ return [a.folder,slotName(a.name),autoSlot(a.name)||/^SaveGame\d\.sav$/i.test(a.name)?(en?'Game day ':'ゲーム内 ')+(rows.length+1)+(en?'':'日目'):'',(en?'Through day ':'集計は')+rows.length+(en?'':'日目まで'),new Date(a.modified).toLocaleString()].filter(Boolean).join(' ／ ')
+}
+
+
 async function scan(){
  if(window.bchPaused||!dir||busy||!$('again').hidden)return
  let handle=dir,id=rev;busy=true
  try{
  if(await handle.queryPermission({mode:'read'})!=='granted'){if(id===rev){$('again').hidden=false;msg('読み取りの再許可が必要です')}return}
- let f
+ let f,mirror
  for await(let h of handle.values()){
  if(h.kind==='file'&&h.name==='BCH-images.bch'){
  try{await receiveIcons(await h.getFile(),id)}catch(err){artStatus(en?'Icon sync pending · retrying':'画像の同期を再試行します')}
  continue
  }
  if(h.kind!=='file'||!h.name.toLowerCase().endsWith('.sav'))continue
+ if(/^BCH-latest[.]sav$/i.test(h.name)){mirror=await h.getFile();continue}
+ if(!autoSlot(h.name))continue
  let t=await h.getFile()
  if(!f||t.lastModified>f.lastModified)f=t
  }
  if(id!==rev)return
- if(!f){msg('直下に .sav がありません。工場ごとのフォルダを選んでください。');return}
+ f=f||mirror
+ if(!f){msg(en?'No autosave. Choose a slot manually.':'オートセーブがありません。手動で選択してください。');return}
  let stamp=[f.name,f.size,f.lastModified].join('|')
  if(stamp===token){msg('自動更新中　'+handle.name+'　確認 '+new Date().toLocaleTimeString());return}
  if(!f.size||f.size>250000000||Date.now()-f.lastModified<1500)throw Error('保存中またはサイズ超過')
@@ -1529,11 +1549,11 @@ async function scan(){
  if(id!==rev)return
  if(!token&&rows.length&&machinesBCH.length&&saved('digest')&&saved('digest')===await signature(bytes)){
   if(id!==rev)return
-  token=stamp;msg('自動更新中　'+handle.name+'　確認 '+new Date().toLocaleTimeString());return
+  noteSlot(f,handle);token=stamp;msg('自動更新中　'+handle.name+'　確認 '+new Date().toLocaleTimeString());return
  }
  if(id!==rev)return
  let wasLoaded=!!rows.length,old=+$('day').value,follow=old===rows.length,prev=tab,sel=selected,q=$('query').value
- queueMachines(bytes,f.name);loadBytes(bytes,f.name)
+ queueMachines(bytes,f.name);loadBytes(bytes,f.name,f,handle)
  if(token||wasLoaded){tab=prev;selected=sel;$('query').value=q;if(!follow)$('day').value=Math.min(old,rows.length);render()}
  token=stamp;msg('自動更新中　'+handle.name+'　保存 '+new Date(f.lastModified).toLocaleString())
  }catch(e){if(id===rev)msg('更新待ち　'+e.message+'（再試行します）')}finally{busy=false}}
@@ -1777,7 +1797,7 @@ function resetResult(){keep('digest',null);
 async function dailySave(){
  const id=epoch
  try{
- const data=JSON.stringify([dailyName,legacy,dailyWarn,rows])
+ const data=JSON.stringify([dailyName,legacy,dailyWarn,rows,slotSource])
  let packed=data
  if(typeof CompressionStream==='function'){
  const bytes=new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer())
@@ -1821,7 +1841,7 @@ async function recover(){
  let json=raw
  if(raw.startsWith('!'))json=await new Response(new Blob([Uint8Array.from(atob(raw.slice(1)),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).text()
  if(epoch!==id)return
- ;[dailyName,legacy,dailyWarn,rows]=JSON.parse(json)
+ ;[dailyName,legacy,dailyWarn,rows,slotSource=null]=JSON.parse(json)
  sold=[...new Set(rows.flatMap(r=>Object.keys(r).filter(k=>r[k][1]>0)))]
  $('day').max=$('day').value=rows.length
  $('main').hidden=false;$('drop').hidden=true
@@ -1953,6 +1973,127 @@ if(typeof showOpenFilePicker==='function'){
  }
  }
 }
+if(!pc&&window.showDirectoryPicker){
+ const words=(ja,eng)=>en?eng:ja
+ const panel=document.createElement('dialog')
+ panel.id='slotPanel'
+ panel.style.cssText='padding:18px;background:#faedcf;color:#213854;border:2px solid #a87b47;border-radius:10px;width:min(95vw,640px);max-height:85vh;overflow:auto'
+ document.body.append(panel)
+ const add=(tag,parent,text)=>{
+ const el=document.createElement(tag);el.textContent=text;parent.append(el);return el
+ }
+ const action=(p,label,fn)=>{const b=add('button',p,label);b.type='button';b.onclick=fn;return b}
+ const controls=$('saveBtns')
+ const direct=$('open')
+ const auto=action(controls,'',()=>openSlots(true))
+ const manual=action(controls,'',()=>openSlots(false))
+ auto.innerHTML=duo('最新を自動読込','Latest autosave')
+ manual.innerHTML=duo('セーブを選択','Select save')
+ $('savPaths').append($('findSave'))
+ $('findSave').hidden=true
+ $('savPaths').append(direct)
+ let generation=0
+ function follow(handle){
+ slotFolder=handle
+ startWatch(handle)
+ cache(handle).catch(()=>$('mem').textContent=words('この画面のみ有効','Session only'))
+ panel.close()
+ }
+ async function openSlots(watch){
+ const ticket=++generation
+ panel.replaceChildren()
+ if(!panel.open)panel.showModal()
+ const close=action(panel,words('閉じる','Close'),()=>panel.close())
+ close.style.float='right'
+ add('h2',panel,watch?words('最新のオートセーブ','Latest autosave'):words('セーブを選択','Select save'))
+ add('p',panel,words('SaveGames または工場フォルダを選択してください。','Choose SaveGames or a factory folder.'))
+ action(panel,words('フォルダを選択','Choose folder'),async()=>{
+ try{
+ const root=await showDirectoryPicker({mode:'read',id:'bchsaveparents'})
+ const {candidates}=await listSaveFolders(root)
+ if(!live())return
+ version++;slotGroups=candidates.map(c=>c.handle)
+ if(!slotGroups.length){out.replaceChildren();select.hidden=true;info.textContent=words('セーブが見つかりません','No saves found');return}
+ populate()
+ }catch(e){if(e.name!=='AbortError')info.textContent=words('フォルダを確認してください','Check folder access')}
+ })
+ action(panel,words('ファイルを直接開く','Open file'),()=>{panel.close();direct.click()})
+ const select=add('select',panel,'')
+ select.hidden=true;select.style.cssText='width:100%;margin:10px 0'
+ select.setAttribute('aria-label',words('工場','Factory'))
+ const info=add('p',panel,'')
+ info.setAttribute('role','status')
+ const out=add('div',panel,'')
+ const live=()=>panel.open&&generation===ticket
+ let version=0
+ function populate(){
+ select.replaceChildren()
+ for(const h of slotGroups)add('option',select,h.name)
+ select.hidden=false
+ select.selectedIndex=Math.max(0,slotGroups.findIndex(h=>h.name===(slotFolder||dir)?.name))
+ select.onchange=()=>list(false)
+ list(false)
+ }
+ async function list(resume){
+ const id=++version,handle=slotGroups[select.selectedIndex]
+ out.replaceChildren()
+ info.textContent=words('確認中…','Checking…')
+ try{
+ const files=[]
+ for await(const entry of handle.values()){
+ if(entry.kind!=='file'||!(/^(AutoSave[0-2]|SaveGame\d)\.sav$/i.test(entry.name)))continue
+ const file=await entry.getFile()
+ const head=new Uint8Array(await file.slice(0,8192).arrayBuffer())
+ const str=new TextDecoder().decode(head),i=head.findIndex((v,j)=>v===68&&head[j+1]===97&&head[j+2]===121&&head[j+3]===0)
+ const d=str.includes('CHAF')&&i>=0&&i+33<=head.length?new DataView(head.buffer).getUint32(i+29,true):NaN
+ files.push({file,entry,day:d<=50000?d+1:'—'})
+ }
+ if(!live()||id!==version)return
+ const newest=files.filter(r=>autoSlot(r.file.name)).sort((a,b)=>b.file.lastModified-a.file.lastModified)[0]
+ if(resume&&watch&&newest){follow(handle);return}
+ info.textContent=watch?words('更新日時が最新のオートセーブを追跡します。','Track the most recently modified autosave.'):words('枠を選ぶと自動更新を停止します。','Selecting a slot stops automatic updates.')
+ if(!files.length){info.textContent=words('元の枠を選ぶにはゲームの SaveGames を指定してください。','Choose the original SaveGames folder to see slots.');return}
+ if(watch&&!newest)info.textContent=words('オートセーブがありません','No autosaves here')
+ for(const group of [true,false]){
+ const subset=files.filter(r=>autoSlot(r.file.name)===group).sort((a,b)=>a.file.name.localeCompare(b.file.name))
+ if(!subset.length||watch&&!group)continue
+ add('h3',out,group?words('オートセーブ','Autosaves'):words('手動セーブ','Manual saves'))
+ for(const row of subset){
+ const f=row.file,active=slotSource&&slotSource.name===f.name&&slotSource.size===f.size&&slotSource.modified===f.lastModified&&(!slotSource.folder||slotSource.folder===handle.name)
+ const b=action(out,'',async()=>{
+ if(watch){follow(handle);return}
+ try{
+ const latest=await row.entry.getFile()
+ if(!live()||id!==version)return
+ if(latest.lastModified!==f.lastModified||latest.size!==f.size){await list(false);return}
+ panel.close()
+ slotFolder=handle
+ await read(latest,handle)
+ }catch{info.textContent=words('再選択してください','Select again')}
+ })
+ b.style.cssText='display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:5px;width:100%;margin:4px 0;padding:9px;white-space:normal'
+ if(active)b.classList.add('on')
+ b.disabled=watch&&row!==newest
+ add('b',b,(active?'✓ ':'')+slotName(f.name))
+ add('span',b,(en?'Day ':'')+row.day+(en?'':'日目'))
+ add('small',b,new Date(f.lastModified).toLocaleString()).style.color='inherit'
+ if(row===newest)add('strong',b,words('最新','Latest')).style.cssText='background:#176640;color:white;padding:2px 6px;border-radius:6px'
+ }
+ }
+ }catch{if(live()&&id===version)info.textContent=words('フォルダを選び直してください','Choose the folder again')}
+ }
+ if(!slotGroups.length&&(slotFolder||dir))slotGroups=[slotFolder||dir]
+ if(slotGroups.length){
+ if(watch&&slotFolder&&slotGroups.includes(slotFolder)){
+ select.replaceChildren();for(const h of slotGroups)add('option',select,h.name)
+ select.selectedIndex=slotGroups.indexOf(slotFolder);select.hidden=false;select.onchange=()=>list(false)
+ list(true)
+ }else populate()
+ }
+ }
+}
+
+
 function reveal(id){const el=$(id);el.open=true;el.scrollIntoView({block:'nearest'})}
 $('findSave').onclick=()=>reveal('savPaths');$('findArt').onclick=()=>reveal('packPaths')
 const suffix='\\steamapps\\common\\Alchemy Factory\\AlchemyFactory\\Content\\Paks'
@@ -1973,7 +2114,7 @@ function update(){
  const state=ok?t('読込済み','Loaded'):t('未読込','No save')
  const autoText=auto?t('自動更新中','Auto refresh'):pc||dir?t('停止中','Paused'):t('未設定','Off')
  set('saveLed',(ok?'● ':'○ ')+state+(machinesBCH.length?' · '+ledgerEquipmentCount(machinesBCH).toLocaleString()+t(' 件',' objects'):''),ok)
- set('saveMsg',(!$('main').hidden?$('status').textContent:$('machineStatus').textContent||$('status').textContent))
+ set('saveMsg',slotDescription()||(!$('main').hidden?$('status').textContent:$('machineStatus').textContent||$('status').textContent))
  set('artLed',(n?'● ':'○ ')+n+' / '+total+(n&&n<total?t('　一部未取得',' incomplete'):''),n===total)
  const art=$('artState').textContent
  set('artMsg',art.includes(' / ')?'':/簡易表示|Built-in symbols/.test(art)?t('ゲーム画像を選択してください','Choose both game files to import icons'):art)
