@@ -48,7 +48,7 @@ body .body>*{min-width:0}
 @media(max-width:700px){body #head .orderBtn{font-size:13px;padding:8px 5px}body #items td:first-child,body #head th:first-child{position:sticky;left:0;background:#f5e3c0;z-index:1}body #head th:first-child{z-index:4}body #head th{z-index:3}body #items .sel td:first-child{background:#385b83}}
 </style>
 <nav aria-label="工場ツール" class="booknav"><a href="#hub"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 4Q8 2 12 5Q16 2 21 4V20Q16 18 12 21Q8 18 3 20ZM12 5V21"/></svg>総合</a><a href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M8 3H16M10 3V10L4 19Q3 21 6 21H18Q21 21 20 19L14 10V3M8 14H16"/></svg>錬金</a><a href="dispatch.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22M8 5L16 9"/></svg>出荷</a><a href="#ledger" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 3V21H22M7 16V12H9V16ZM13 16V5H15V16ZM19 16V9H21V16Z"/></svg>生産</a><a href="#equipment"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M10 2H14L15 5L18 6L21 5L23 9L20 12L21 15L22 17L18 21L15 19L12 22L9 19L6 21L2 17L4 13L2 9L5 5L9 6ZM16 12A4 4 0 1 1 8 12A4 4 0 1 1 16 12"/></svg>設備</a></nav><header><div><b>BCH　/　ALCHEMY FACTORY</b><h1>生産台帳</h1></div><button id=lang>English</button><button id=open class=btn>セーブを開く</button><input id=pick type=file accept=".sav,.csv"></header><details class="settings" id="bookSettings"><summary><span class=japan>保存先・連携・画像の設定</span><span class=english>Save &amp; icon settings</span></summary>
-<details style="border:1px solid #508579;border-radius:12px;padding:12px;margin:14px 0"><summary style="cursor:pointer;color:#9ce6c9"><strong>PC連携　／　BCH Connect（Windows）</strong></summary><p>Chromeでフォルダを開けないときは、PCで BCH-Connect.exe を起動してください。自動で開く専用ページの「工場」から選ぶと、生産・設備の両方を自動更新できます。</p><p>このページは手動読み込み用としても使えます。PC連携は起動時に開いた端末内のページで動作します。</p><a href="https://github.com/SC-BCH/alchemy-plant-recipes/tree/main/connect">起動方法・ビルド用ソース</a></details><div class=row><button id=watch>自動読み込みを設定</button><button hidden id=again>読み取りを再許可</button><button hidden id=stop>停止・設定解除</button><small id=notice>工場のフォルダを指定すると約10秒ごとに更新を確認します</small></div><small id=mem>SaveGames 内の .sav が並ぶフォルダを選択。手動でファイルを開くと自動更新を解除します。</small><details id="savPaths" style="margin:14px 0;padding:12px;border:1px solid #588283;border-radius:12px"><summary style="cursor:pointer"><strong class="japan">.sav の保存先候補（Windows）</strong><strong class="english">Save locations (Windows)</strong></summary>
+<details style="border:1px solid #508579;border-radius:12px;padding:12px;margin:14px 0"><summary style="cursor:pointer;color:#9ce6c9"><strong>PC連携　／　BCH Connect（Windows）</strong></summary><p>自動監視が制限される場合は「最新に更新」でフォルダを選び直せます。PC連携を使う場合のみ BCH-Connect.exe を起動してください。自動で開く専用ページの「工場」から選ぶと、生産・設備の両方を自動更新できます。</p><p>このページは手動読み込み用としても使えます。PC連携は起動時に開いた端末内のページで動作します。</p><a href="https://github.com/SC-BCH/alchemy-plant-recipes/tree/main/connect">起動方法・ビルド用ソース</a></details><div class=row><button id=watch>自動読み込みを設定</button><button hidden id=again>読み取りを再許可</button><button hidden id=stop>停止・設定解除</button><small id=notice>工場のフォルダを指定すると約10秒ごとに更新を確認します</small></div><small id=mem>SaveGames 内の .sav が並ぶフォルダを選択。手動でファイルを開くと自動更新を解除します。</small><details id="savPaths" style="margin:14px 0;padding:12px;border:1px solid #588283;border-radius:12px"><summary style="cursor:pointer"><strong class="japan">.sav の保存先候補（Windows）</strong><strong class="english">Save locations (Windows)</strong></summary>
 <small class="japan">パスをコピーして、フォルダ選択画面のアドレス欄に貼り付け、Enter を押します。候補は標準的な保存先です。</small><small class="english">Copy a suggested path, paste into the folder picker address bar and press Enter.</small>
 <div style="margin:10px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:140px"><b class="japan">ゲーム本体</b><b class="english">Game saves</b><br><code style="overflow-wrap:anywhere;user-select:all">%LOCALAPPDATA%\AlchemyFactory\Saved\SaveGames</code></div><button type="button" class="copySavePath"><span class="japan">コピー</span><span class="english">Copy</span></button></div><div style="margin:10px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:140px"><b class="japan">自動同期 3.2</b><b class="english">Watcher 3.2</b><br><code style="overflow-wrap:anywhere;user-select:all">%USERPROFILE%\BCH-Live</code></div><button type="button" class="copySavePath"><span class="japan">コピー</span><span class="english">Copy</span></button></div><div style="margin:10px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:140px"><b class="japan">旧同期コピー</b><b class="english">Legacy copy</b><br><code style="overflow-wrap:anywhere;user-select:all">%USERPROFILE%\BCH-Analysis\BCH-Live</code></div><button type="button" class="copySavePath"><span class="japan">コピー</span><span class="english">Copy</span></button></div>
 <button id="pickSaves" type="button"><span class="japan">親フォルダから工場を探す</span><span class="english">Find saves in a folder</span></button>
@@ -1959,9 +1959,12 @@ body:not(.atHub) #pcPanel{display:none!important}
 <div id="pathList"></div>
 <p>${duo('見つからないときは Steam → ライブラリ → Alchemy Factory を右クリック → 管理 → ローカルファイルを閲覧 → AlchemyFactory → Content → Paks。','In Steam, right-click Alchemy Factory → Manage → Browse local files → AlchemyFactory → Content → Paks.')}</p></details>
 <details id="firstSteps"><summary>${duo('初めての方へ・読み込み方法','Getting started')}</summary>
-<ol><li>${duo('「保存先を探す」でゲーム本体のパスをコピー。「セーブを開く」でアドレス欄に貼り付け、工場フォルダ内の最新の .sav を選択します。','Copy the game path under Find saves. Choose Open save, paste the path in the address bar and open the newest .sav in your factory folder.')}</li>
-<li>${duo('「画像フォルダを探す」で場所を確認し、.utoc と .ucas を一緒に選びます。読み込んだ画像はこのブラウザに保存します。','Use Find icon files to locate the .utoc and .ucas pair. Select both together. Imported icons are cached in this browser.')}</li>
-<li>${duo('自動更新は .sav が並ぶ工場フォルダを選択。Chrome で拒否されたら BCH Connect を起動し、専用ページで工場を選びます。手動でセーブを開くと自動更新は停止します。','For automatic updates, select the folder containing the saves. If Chrome blocks access, launch BCH Connect and select a factory on its local page. Opening a save manually stops auto refresh.')}</li></ol>
+<ol>${pc?duo("<li>「工場」から対象を選択します。</li>","<li>Select your factory.</li>"):`<li>${duo("「セーブを読み込む」で SaveGames または工場フォルダを選び、工場とセーブ枠を選択します。Chrome に「アップロード」と表示されても、SAV は端末内で解析します。","Choose Load saves, select SaveGames or a factory folder, then pick a factory and slot. Even if Chrome says “Upload”, saves are processed locally.")}</li>
+<li>${duo("ゲームで保存したら「最新に更新」で同じフォルダを選び直します。前回の工場で保存日時が最も新しいオートセーブを読み込みます。","After saving in the game, choose Refresh latest and reselect the same folder. The most recently modified autosave for your previous factory opens.")}</li>
+<li>${duo("別の枠を見るには「セーブ枠を選択」を使います。フォルダを開けない場合は「SAVを複数選択」で同じ工場のファイルを選べます。","Use Select slot to view another save. If folder access is blocked, use Select SAV files to choose files from one factory.")}</li>
+<li>${duo("「詳細設定・自動監視」はブラウザが許可する場合のみ使えます。手動でセーブを開くと監視は停止します。","Advanced · Auto refresh requires browser permission. Opening a save manually stops monitoring.")}</li>
+`}<li>${duo('「画像フォルダを探す」で場所を確認し、.utoc と .ucas を一緒に選びます。読み込んだ画像はこのブラウザに保存します。','Use Find icon files to locate the .utoc and .ucas pair. Select both together. Imported icons are cached in this browser.')}</li>
+</ol>
 <p>${duo('解析は端末内で行います。Web版の手動集計は同じタブ内で保持します。錬金と出荷はセーブ不要です。','Analysis stays on this device. Manual web results stay in this tab. Alchemy and dispatch need no save.')}</p><div id="extras"></div></details>`
 navbar.after(box)
 const strip=document.createElement('div');strip.id='linkStrip';strip.innerHTML='<span id="miniLed"></span><a href="#hub">'+duo('総合で連携設定','Manage connections')+'</a>';box.after(strip)
@@ -1998,11 +2001,23 @@ if(!pc){
  const action=(p,label,fn)=>{const b=add('button',p,label);b.type='button';b.onclick=fn;return b}
  const controls=$('saveBtns')
  const direct=$('open')
- const auto=action(controls,'',()=>openSlots(true))
+ const advanced=document.createElement('details')
+ $('syncBtns').before(advanced)
+ add('summary',advanced,'').innerHTML=duo('詳細設定・自動監視','Advanced · Auto refresh')
+ add('p',advanced,'').innerHTML=duo('Chromeで保存先が制限される場合は「最新に更新」を使ってください。','If Chrome blocks access, use Refresh latest.')
+ advanced.append($('syncBtns'))
+ const auto=action($('syncBtns'),'',()=>openSlots(true))
+ action(controls,'',()=>openSlots(false,'load')).innerHTML=duo('セーブを読み込む','Load saves')
+ action(controls,'',()=>openSlots(false,'refresh')).innerHTML=duo('最新に更新','Refresh latest')
+ const help=add('small',controls,'')
+ help.style.display='block'
+ help.innerHTML=duo('SaveGames を毎回選択します。解析は端末内で行います。','Reselect SaveGames each time. Files are processed locally.')
  const manual=action(controls,'',()=>openSlots(false))
  auto.hidden=!window.showDirectoryPicker
  auto.innerHTML=duo('最新を自動読込','Latest autosave')
- manual.innerHTML=duo('セーブを選択','Select save')
+ manual.innerHTML=duo('セーブ枠を選択','Select slot')
+ controls.append(help)
+ direct.onclick=()=>$('pick').click()
  $('savPaths').append($('findSave'))
  $('findSave').hidden=true
  $('savPaths').append(direct)
@@ -2013,7 +2028,9 @@ if(!pc){
  cache(handle.files||handle).catch(()=>$('mem').textContent=words('この画面のみ有効','Session only'))
  panel.close()
  }
- async function openSlots(watch){
+ async function openSlots(watch,intent){
+ const previous=slotSource?.folder
+ let pickBatch
  const ticket=++generation
  panel.replaceChildren()
  if(!panel.open)panel.showModal()
@@ -2026,9 +2043,10 @@ if(!pc){
  function batch(folder){
  const input=add('input',panel,'')
  input.type='file';input.multiple=true;input.hidden=true
- if(folder)input.webkitdirectory=true
+ if(folder&&'webkitdirectory' in input)input.webkitdirectory=true
  else input.accept='.sav'
- input.onchange=()=>{
+ if(!pickBatch&&(!folder||input.webkitdirectory))pickBatch=input
+ input.onchange=async()=>{
  if(!live()||!input.files.length)return
  const groups=new Map()
  for(const file of input.files){
@@ -2044,7 +2062,25 @@ if(!pc){
  if(!slotGroups.length){info.textContent=words('対象のSAVがありません。SaveGames または工場フォルダを選択してください。','No slots found. Choose SaveGames or a factory folder.');return}
  watch=false
  panel.querySelector('h2').textContent=words('セーブを選択','Select save')
+ const match=folder&&previous&&slotGroups.find(h=>h.name===previous)
+ const refresh=intent==='refresh'
+ intent=null
+ if(refresh&&match){
+ const latest=match.values().filter(e=>autoSlot(e.name)).map(e=>e.getFile())
+ const id=version,files=(await Promise.all(latest)).sort((a,b)=>b.lastModified-a.lastModified)
+ if(!live()||version!==id)return
+ if(files.length&&files[0].lastModified!==files[1]?.lastModified){
+ const file=files[0]
+ try{
+ const head=new TextDecoder().decode(await file.slice(0,8192).arrayBuffer())
+ if(!live()||version!==id)return
+ if(!head.includes('CHAF')||file.size>250000000)throw Error()
+ panel.close();await read(file,match);return
+ }catch{info.textContent=words('保存完了後に再選択してください。','Reselect after saving completes.');return}
+ }
+ }
  populate()
+ if(refresh)add('p',panel,words('工場または最新枠を特定できません。確認して枠を選択してください。','Could not identify the factory or newest slot. Please select a slot.'))
  }
  if(!folder||'webkitdirectory' in input)action(panel,folder?words('フォルダ一括読込','Load folder'):words('SAVを複数選択','Select SAV files'),()=>{input.value='';input.click()})
  }
@@ -2090,7 +2126,7 @@ if(!pc){
  select.replaceChildren()
  for(const h of slotGroups)add('option',select,h.name)
  select.hidden=false
- select.selectedIndex=Math.max(0,slotGroups.findIndex(h=>h.name===(slotFolder||dir)?.name))
+ select.selectedIndex=Math.max(0,slotGroups.findIndex(h=>h.name===(previous||(slotFolder||dir)?.name)))
  select.onchange=()=>list(false)
  list(false)
  }
@@ -2142,6 +2178,10 @@ if(!pc){
  }
  }
  }catch{if(live()&&id===version)info.textContent=words('フォルダを選び直してください','Choose the folder again')}
+ }
+ if(intent&&pickBatch){
+ info.textContent=words('SaveGames または工場フォルダを選び直してください。','Reselect SaveGames or a factory folder.')
+ pickBatch.click();return
  }
  if(watch&&(slotGroups[0]?.snapshot||slotGroups[0]?.files||slotFolder?.files))return
  if(!slotGroups.length&&(slotFolder||dir)&&!(slotFolder||dir).snapshot)slotGroups=[slotFolder||dir]
