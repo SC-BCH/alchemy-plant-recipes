@@ -1518,6 +1518,18 @@ function slotDescription(){
 }
 
 
+function watchFiles(files){
+ const permission=async(method,opts)=>{
+ for(const file of files){
+ const state=await file[method](opts)
+ if(state!=='granted')return state
+ }
+ return 'granted'
+ }
+ return {files,name:files.map(f=>f.name.replace(/\.sav$/i,'')).join(' · '),
+ values:()=>files,queryPermission:o=>permission('queryPermission',o),
+ requestPermission:o=>permission('requestPermission',o)}
+}
 async function scan(){
  if(window.bchPaused||!dir||busy||!$('again').hidden)return
  let handle=dir,id=rev;busy=true
@@ -1532,7 +1544,8 @@ async function scan(){
  if(h.kind!=='file'||!h.name.toLowerCase().endsWith('.sav'))continue
  if(/^BCH-latest[.]sav$/i.test(h.name)){mirror=await h.getFile();continue}
  if(!autoSlot(h.name))continue
- let t=await h.getFile()
+ let t
+ try{t=await h.getFile()}catch(e){if(handle.files&&e.name==='NotFoundError')continue;throw e}
  if(!f||t.lastModified>f.lastModified)f=t
  }
  if(id!==rev)return
@@ -1562,7 +1575,7 @@ $('stop').onclick=stop
 $('again').onclick=async()=>{try{let h=dir;if(await h.requestPermission({mode:'read'})==='granted'&&dir===h){$('again').hidden=true;scan()}}catch{msg('フォルダを選び直してください')}}
 $('watch').onclick=async()=>{try{let h=await showDirectoryPicker({mode:'read',id:'bchfactory'});startWatch(h);cache(h).catch(()=>$('mem').textContent='今回は画面を閉じるまで有効です')}catch(e){if(e.name!=='AbortError')msg('選択できません。手動でセーブを開いてください。')}}
 if(window.showDirectoryPicker){
- cache().then(h=>{if(h&&!rev)startWatch(h)}).catch(()=>{})
+ cache().then(h=>{if(h&&!rev)startWatch(Array.isArray(h)?watchFiles(h):h)}).catch(()=>{})
  setInterval(scan,10000);window.addEventListener('focus',scan)
 }else{$('watch').disabled=true;msg('自動更新にはPC版EdgeまたはChromeを使用してください')}
 
@@ -1997,7 +2010,7 @@ if(!pc){
  function follow(handle){
  slotFolder=handle
  startWatch(handle)
- cache(handle).catch(()=>$('mem').textContent=words('この画面のみ有効','Session only'))
+ cache(handle.files||handle).catch(()=>$('mem').textContent=words('この画面のみ有効','Session only'))
  panel.close()
  }
  async function openSlots(watch){
@@ -2007,9 +2020,9 @@ if(!pc){
  const close=action(panel,words('閉じる','Close'),()=>panel.close())
  close.style.float='right'
  add('h2',panel,watch?words('最新のオートセーブ','Latest autosave'):words('セーブを選択','Select save'))
- add('p',panel,words('SaveGames または工場フォルダを選択。制限された場合は同じ工場のSAVを複数選択できます。','Choose SaveGames or a factory folder. If blocked, select SAV files from one factory.'))
+ if(!watch)add('p',panel,words('SaveGames または工場フォルダを選択。制限された場合は同じ工場のSAVを複数選択できます。','Choose SaveGames or a factory folder. If blocked, select SAV files from one factory.'))
  add('code',panel,'%LOCALAPPDATA%\\AlchemyFactory\\Saved\\SaveGames').style.overflowWrap='anywhere'
- add('p',panel,words('「アップロード」と表示されてもSAVは端末内で解析します。一括読込後の更新は再選択してください。','Even if prompted to upload, saves are processed locally. Select again to refresh a batch.'))
+ if(!watch)add('p',panel,words('「アップロード」と表示されてもSAVは端末内で解析します。一括読込後の更新は再選択してください。','Even if prompted to upload, saves are processed locally. Select again to refresh a batch.'))
  function batch(folder){
  const input=add('input',panel,'')
  input.type='file';input.multiple=true;input.hidden=true
@@ -2035,8 +2048,26 @@ if(!pc){
  }
  if(!folder||'webkitdirectory' in input)action(panel,folder?words('フォルダ一括読込','Load folder'):words('SAVを複数選択','Select SAV files'),()=>{input.value='';input.click()})
  }
- batch(true);batch(false)
- if(watch)action(panel,words('自動更新用フォルダを選択','Choose folder for auto-update'),async()=>{
+ if(watch&&window.showOpenFilePicker){
+ add('p',panel,words('自動更新するには、同じ工場の AutoSave0.sav ～ AutoSave2.sav をまとめて選択。選択した枠だけを約10秒ごとに確認します。','Select AutoSave0.sav through AutoSave2.sav from one factory. Only selected slots are checked every 10 seconds.'))
+ action(panel,words('オートセーブを選んで自動更新','Track autosave files'),async()=>{
+ try{
+ const files=await showOpenFilePicker({multiple:true,id:'bch-autosaves',types:[{description:'AutoSave',accept:{'application/octet-stream':['.sav']}}]})
+ if(!live())return
+ if(!files.length||files.some(f=>!autoSlot(f.name))||new Set(files.map(f=>f.name.toLowerCase())).size!==files.length){
+ info.textContent=words('同じ工場の AutoSave0～2.sav だけを選択してください。','Select only AutoSave0–2.sav from one factory.');return
+ }
+ await Promise.all(files.map(f=>f.getFile()))
+ if(!live())return
+ version++
+ const h=watchFiles(files)
+ slotGroups=[h];follow(h)
+ }catch(e){if(live()&&e.name!=='AbortError')info.textContent=words('自動更新の許可を取得できません。手動で一括読込できます。','Automatic access unavailable. Try a manual batch.')}
+ })
+ }
+ if(!watch){batch(true);batch(false)}
+ else action(panel,words('手動読込に切替','Manual import'),()=>openSlots(false))
+ if(watch&&window.showDirectoryPicker)action(panel,words('自動更新用フォルダを選択','Choose folder for auto-update'),async()=>{
  try{
  const root=await showDirectoryPicker({mode:'read',id:'bchsaveparents'})
  const {candidates}=await listSaveFolders(root)
@@ -2112,10 +2143,10 @@ if(!pc){
  }
  }catch{if(live()&&id===version)info.textContent=words('フォルダを選び直してください','Choose the folder again')}
  }
- if(watch&&slotGroups[0]?.snapshot)return
+ if(watch&&(slotGroups[0]?.snapshot||slotGroups[0]?.files||slotFolder?.files))return
  if(!slotGroups.length&&(slotFolder||dir)&&!(slotFolder||dir).snapshot)slotGroups=[slotFolder||dir]
  if(slotGroups.length){
- if(watch&&slotFolder&&slotGroups.includes(slotFolder)){
+ if(watch&&slotFolder&&!slotFolder.files&&slotGroups.includes(slotFolder)){
  select.replaceChildren();for(const h of slotGroups)add('option',select,h.name)
  select.selectedIndex=slotGroups.indexOf(slotFolder);select.hidden=false;select.onchange=()=>list(false)
  list(true)
