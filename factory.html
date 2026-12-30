@@ -1471,14 +1471,14 @@ $('status').textContent=name+'　／　'+rows.length+' 日分　'+(csv?'旧CSV�
 async function read(file,folder){if(!file)return;stop();slotSource=null;const rid=++readGen;machineGen++;epoch++;$('status').textContent='読み込み中…';try{if(file.size>250000000)throw Error('250MB以内のファイルを選択してください');const bytes=new Uint8Array(await file.arrayBuffer());if(rid!==readGen)return;queueMachines(/\.csv$/i.test(file.name)?null:bytes,file.name);loadBytes(bytes,file.name,file,folder)}catch(e){if(rid!==readGen)return;if(!pendingMachines&&!machinesBCH.length&&!$('machineStatus').textContent)$('machineStatus').textContent=e.message;$('status').textContent='読込失敗　'+e.message;$('main').hidden=true;$('drop').hidden=false}}
 $('open').onclick=()=>$('pick').click()
 $('pick').onchange=e=>{read(e.target.files[0]);e.target.value=''}
-document.ondragover=e=>e.preventDefault();document.ondrop=e=>{e.preventDefault();read(e.dataTransfer.files[0])}
+document.ondragover=e=>e.preventDefault();document.ondrop=e=>{e.preventDefault();const files=e.dataTransfer.files,zone=document.getElementById('watchDrop');if(zone&&files.length>1){zone.scrollIntoView({block:'center'});zone.querySelector('small').textContent=en?'Drop the files inside this dashed box.':'自動監視するにはこの点線枠内にドロップしてください。';return}read(files[0])}
 let dir,rev=0,token='',busy=false,db
 const msg=t=>$('notice').textContent=t
 async function cache(value){
  if(!db)db=await new Promise((ok,no)=>{let r=indexedDB.open('BCH-watch-v1',1);r.onupgradeneeded=()=>r.result.createObjectStore('prefs');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})
  return new Promise((ok,no)=>{let tx=db.transaction('prefs','readwrite'),s=tx.objectStore('prefs'),r=value===undefined?s.get('folder'):value?s.put(value,'folder'):s.delete('folder');tx.oncomplete=()=>ok(r.result);tx.onabort=()=>no(tx.error)})}
 function mode(on){$('stop').hidden=!on;$('again').hidden=true;$('watch').textContent=on?'フォルダ変更':'自動読み込みを設定'}
-function stop(){window.bchPaused=false;rev++;dir=null;token='';mode(false);msg('自動読み込み停止');cache(null).catch(()=>msg('保存設定を消去できません。ブラウザで権限を解除してください。'))}
+function stop(){watchState='idle';lastReadAt='';window.bchPaused=false;rev++;dir=null;token='';mode(false);msg('自動読み込み停止');cache(null).catch(()=>msg('保存設定を消去できません。ブラウザで権限を解除してください。'))}
 let artSyncKey=''
 async function receiveIcons(file,id){
  const key=[id,file.lastModified,file.size].join(':')
@@ -1530,12 +1530,21 @@ function watchFiles(files){
  values:()=>files,queryPermission:o=>permission('queryPermission',o),
  requestPermission:o=>permission('requestPermission',o)}
 }
-let watchingCopy=false
+let watchingCopy=false,watchState='idle',lastReadAt=''
+function watchBlocked(){
+ watchState='blocked';if($('linkHub')?.classList.contains('quietHub'))$('toggleConnections')?.click()
+ $('again').hidden=false
+ msg(en?'Access restricted. Select the saves again.':'アクセス制限。セーブを再選択してください。')
+}
+function watchRead(){
+ watchState='ok'
+ lastReadAt=new Date().toLocaleString()
+}
 async function scan(){
  if(window.bchPaused||!dir||busy||!$('again').hidden)return
  let handle=dir,id=rev;busy=true
  try{
- if(await handle.queryPermission({mode:'read'})!=='granted'){if(id===rev){$('again').hidden=false;msg('読み取りの再許可が必要です')}return}
+ if(await handle.queryPermission({mode:'read'})!=='granted'){if(id===rev)watchBlocked();return}
  let f,mirror
  for await(let h of handle.values()){
  if(h.kind==='file'&&h.name==='BCH-images.bch'){
@@ -1546,15 +1555,16 @@ async function scan(){
  if(/^BCH-latest[.]sav$/i.test(h.name)){mirror=await h.getFile();continue}
  if(!autoSlot(h.name))continue
  let t
- try{t=await h.getFile()}catch(e){if(handle.files&&e.name==='NotFoundError')continue;throw e}
+ t=await h.getFile()
  if(!f||t.lastModified>f.lastModified)f=t
  }
  if(id!==rev)return
  watchingCopy=!f&&!!mirror
  f=f||mirror
- if(!f){msg(en?'No autosave. Choose a slot manually.':'オートセーブがありません。手動で選択してください。');return}
+ if(!f){watchState='waiting';msg(en?'No autosave. Choose a slot manually.':'オートセーブがありません。手動で選択してください。');return}
  let stamp=[f.name,f.size,f.lastModified].join('|')
- if(stamp===token){msg('自動更新中　'+handle.name+'　確認 '+new Date().toLocaleTimeString());return}
+ if(stamp===token){watchState='ok';msg('自動更新中　'+handle.name+'　確認 '+new Date().toLocaleTimeString());return}
+ watchState='waiting'
  if(!f.size||f.size>250000000||Date.now()-f.lastModified<1500)throw Error('保存中またはサイズ超過')
  if(token&&tab===1&&[...document.querySelectorAll('#stocks input')].some((x,i)=>i<2?x.value!=='':+x.value!==0)){msg('更新待ち。在庫計算の入力を戻すと反映します。');return}
  msg('最新のセーブを読み込み中…')
@@ -1564,20 +1574,30 @@ async function scan(){
  if(id!==rev)return
  if(!token&&rows.length&&machinesBCH.length&&saved('digest')&&saved('digest')===await signature(bytes)){
   if(id!==rev)return
-  noteSlot(f,handle);token=stamp;msg('自動更新中　'+handle.name+'　確認 '+new Date().toLocaleTimeString());return
+  noteSlot(f,handle);watchRead();token=stamp;msg('自動更新中　'+handle.name+'　確認 '+new Date().toLocaleTimeString());return
  }
  if(id!==rev)return
  let wasLoaded=!!rows.length,old=+$('day').value,follow=old===rows.length,prev=tab,sel=selected,q=$('query').value
  queueMachines(bytes,f.name);loadBytes(bytes,f.name,f,handle)
  if(token||wasLoaded){tab=prev;selected=sel;$('query').value=q;if(!follow)$('day').value=Math.min(old,rows.length);render()}
- token=stamp;msg('自動更新中　'+handle.name+'　保存 '+new Date(f.lastModified).toLocaleString())
- }catch(e){if(id===rev)msg('更新待ち　'+e.message+'（再試行します）')}finally{busy=false}}
-function startWatch(h){watchingCopy=false;window.bchPaused=false;readGen++;machineGen++;rev++;dir=h;token='';mode(true);scan()}
+ watchRead();token=stamp;msg('自動更新中　'+handle.name+'　保存 '+new Date(f.lastModified).toLocaleString())
+ }catch(e){if(id===rev){
+ if(['NotAllowedError','SecurityError'].includes(e.name)||/security policy/i.test(e.message))watchBlocked()
+ else{watchState='waiting';msg(en?'Read failed. Retrying automatically.':'読み取り待ち。自動で再試行します。')}
+ }}finally{busy=false}}
+function startWatch(h){watchState='waiting';lastReadAt='';watchingCopy=false;window.bchPaused=false;readGen++;machineGen++;rev++;dir=h;token='';mode(true);scan()}
 $('stop').onclick=stop
-$('again').onclick=async()=>{try{let h=dir;if(await h.requestPermission({mode:'read'})==='granted'&&dir===h){$('again').hidden=true;scan()}}catch{msg('フォルダを選び直してください')}}
+$('again').onclick=async()=>{try{let h=dir;if(await h.requestPermission({mode:'read'})==='granted'&&dir===h){watchState='waiting';$('again').hidden=true;scan()}}catch{msg('フォルダを選び直してください')}}
 $('watch').onclick=async()=>{try{let h=await showDirectoryPicker({mode:'read',id:'bchfactory'});startWatch(h);cache(h).catch(()=>$('mem').textContent='今回は画面を閉じるまで有効です')}catch(e){if(e.name!=='AbortError')msg('選択できません。手動でセーブを開いてください。')}}
 if(window.showDirectoryPicker){
- cache().then(h=>{if(h&&!rev)startWatch(Array.isArray(h)?watchFiles(h):h)}).catch(()=>{})
+ cache().then(h=>{if(!h||rev)return
+ if(Array.isArray(h)||h==='reselect'){
+ watchState='reselect'
+ if(Array.isArray(h))cache('reselect').catch(()=>{})
+ if($('linkHub')?.classList.contains('quietHub'))$('toggleConnections')?.click()
+ return
+ }
+ if(h.kind==='directory')startWatch(h)}).catch(()=>{})
  setInterval(scan,10000);window.addEventListener('focus',scan)
 }else{$('watch').disabled=true;msg('自動更新にはPC版EdgeまたはChromeを使用してください')}
 
@@ -2013,7 +2033,7 @@ if(!pc){
  action(controls,'',()=>openSlots(false,'refresh')).innerHTML=duo('最新に更新','Refresh latest')
  const help=add('small',controls,'')
  help.style.display='block'
- help.innerHTML=duo('SaveGames を毎回選択します。解析は端末内で行います。','Reselect SaveGames each time. Files are processed locally.')
+ help.innerHTML=duo('手動で更新するときは、同じ SaveGames フォルダを選びます。','For manual updates, reselect the same SaveGames folder.')
  const manual=action(controls,'',()=>openSlots(false))
  auto.hidden=!window.showDirectoryPicker
  auto.innerHTML=duo('最新を自動読込','Latest autosave')
@@ -2023,11 +2043,11 @@ if(!pc){
  const zone=add('div',controls,'')
  zone.id='watchDrop'
  zone.style.cssText='margin-top:8px;padding:12px;border:2px dashed #977039;border-radius:8px;text-align:center'
- zone.innerHTML=duo('同じ工場の AutoSave0.sav ～ 2.sav をここにドロップして自動監視（試作）','Drop AutoSave0.sav through AutoSave2.sav from one factory here to monitor them (beta)')
+ zone.innerHTML=duo('<b>自動更新（試作）</b><br>同じ工場のファイルをまとめてここにドロップ<br>AutoSave0.sav・AutoSave1.sav・AutoSave2.sav<br>ページを開き直したら、もう一度ドロップ。','<b>Auto refresh (beta)</b><br>Drop these files from one factory here together<br>AutoSave0.sav, AutoSave1.sav, AutoSave2.sav<br>Drop them again after reloading or reopening.')
  const guide=add('details',controls,'')
  guide.id='watchGuide'
  guide.style.cssText='margin-top:6px;line-height:1.55;overflow-wrap:anywhere'
- add('summary',guide,'').innerHTML=duo('自動監視の手順と停止方法（Windows）','Set up and stop monitoring (Windows)')
+ add('summary',guide,'').innerHTML=duo('ファイルの場所と自動更新の使い方（Windows）','Set up and stop monitoring (Windows)')
  const steps=add('ol',guide,'')
  steps.style.paddingLeft='1.5em'
  const step=(ja,eng)=>{const li=add('li',steps,'');li.innerHTML=duo(ja,eng);li.style.marginBottom='7px';return li}
@@ -2037,6 +2057,7 @@ if(!pc){
  step('目的の工場フォルダを開きます。複数ある場合は、ゲームのロード画面の保存日時と照合してください。','Open your factory folder. If there are several, match the save times with the in-game load screen.')
  step('Ctrl を押しながら同じ工場の AutoSave0.sav、AutoSave1.sav、AutoSave2.sav をクリック。拡張子が非表示なら AutoSave0～2 と表示されます。','Hold Ctrl and select AutoSave0.sav, AutoSave1.sav and AutoSave2.sav from that factory. Windows may hide the .sav extension.')
  step('Ctrl を離し、選択したファイルの一つをつかんで、まとめて上の点線枠にドロップします。監視対象は選んだ枠だけです。新しい枠ができたら全枠を再度ドロップしてください。','Release Ctrl and drag the selected files together onto the dashed box above. Only dropped slots are monitored. Drop the full set again if the game creates another slot.')
+ step('監視はこのページを開いている間だけ有効です。再読み込みや開き直しの後は、もう一度ドロップしてください。','Monitoring lasts only while this page stays open. Drop the files again after reloading or reopening it.')
  step('「自動更新中」と対象の枠名を確認します。このタブを開いたまま次のオートセーブ後に戻り、保存日時が変わったか確認してください。約10秒ごとに確認し、保存日時が最新の枠を読み込みます。','Check for Auto refresh and the slot names. Keep this tab open. After the next autosave, return and check that the save time changed. The app checks about every 10 seconds and loads the most recently saved slot.')
  step('「詳細設定・自動監視」で「一時停止」または「停止・設定解除」を選びます。手動でセーブを開いても監視は止まります。','Under Advanced · Auto refresh, choose Pause or Stop &amp; forget. Manually opening a save also stops monitoring.')
  add('p',guide,'').innerHTML=duo('制限された場合は「セーブを読み込む」で SaveGames と工場・枠を選び、次回から「最新に更新」で同じフォルダを選び直してください。','If access is blocked, use Load saves to select SaveGames, a factory and a slot. Next time use Refresh latest and reselect the same folder.')
@@ -2072,7 +2093,7 @@ if(!pc){
  function follow(handle){
  slotFolder=handle
  startWatch(handle)
- cache(handle.files||handle).catch(()=>$('mem').textContent=words('この画面のみ有効','Session only'))
+ cache(handle.files?'reselect':handle).catch(()=>$('mem').textContent=words('この画面のみ有効','Session only'))
  panel.close()
  }
  async function openSlots(watch,intent){
@@ -2292,17 +2313,22 @@ function update(){
  const n=Object.keys(gameImages).length,total=Object.keys(iconFiles).length
  const ok=!$('main').hidden||machinesBCH.length>0,auto=pc?pcOn:!!dir&&!window.bchPaused&&$('again').hidden
  const state=ok?t('読込済み','Loaded'):t('未読込','No save')
- const autoText=auto&&!pc&&watchingCopy?t('コピー先を監視中','Watching copy'):auto?t('自動更新中','Auto refresh'):pc||dir?t('停止中','Paused'):ok?t('手動更新','Manual refresh'):t('未設定','Off')
+ const blocked=!pc&&!!dir&&watchState==='blocked'
+ const waiting=!pc&&auto&&watchState==='waiting'
+ const reselect=!pc&&!dir&&watchState==='reselect'
+ const autoText=reselect?t('自動更新は停止中','Drop saves again'):blocked?t('アクセス制限・再選択が必要','Access blocked · reselect saves'):waiting?t('更新待ち','Waiting for update'):auto&&!pc&&watchingCopy?t('コピー先を監視中','Watching copy'):auto?t('自動更新中','Auto refresh'):pc||dir?t('停止中','Paused'):ok?t('手動更新','Manual refresh'):t('未設定','Off')
  set('saveLed',(ok?'● ':'○ ')+state+(machinesBCH.length?' · '+ledgerEquipmentCount(machinesBCH).toLocaleString()+t(' 件',' objects'):''),ok)
  set('saveMsg',slotDescription()||(!$('main').hidden?$('status').textContent:$('machineStatus').textContent||$('status').textContent))
  set('artLed',(n?'● ':'○ ')+n+' / '+total+(n&&n<total?t('　一部未取得',' incomplete'):''),n===total)
  const art=$('artState').textContent
  set('artMsg',art.includes(' / ')?'':/簡易表示|Built-in symbols/.test(art)?t('ゲーム画像を選択してください','Choose both game files to import icons'):art)
- set('syncLed',(auto?'● ':'○ ')+autoText,auto)
+ set('syncLed',(blocked?'⛔ ':waiting?'● ':auto?'● ':'○ ')+autoText,auto&&!blocked&&!waiting)
+ $('syncLed').style.color=blocked?'#ac1625':waiting?'#8a5900':''
  if(pc)set('syncMsg',t('Steam とセーブの場所を自動検出','Automatic Steam and save discovery'))
  if(!pc){
  pause.hidden=!dir||!$('again').hidden;pause.textContent=window.bchPaused?t('再開','Resume'):t('一時停止','Pause')
- set('syncMsg',auto&&watchingCopy?t('コピーの更新には別途同期が必要です。','A separate sync process must update the copy.')+' '+dir.name:!dir&&ok?t('次の保存は自動で反映されません。「最新に更新」で同じフォルダを選び直してください。','New saves are not tracked. Choose Refresh latest and reselect the same folder.'):window.bchPaused&&dir?dir.name:$('notice').textContent)
+ const last=dir&&lastReadAt?t('最終読込成功 ','Last successful read ')+lastReadAt+' ／ ':''
+ set('syncMsg',last+(reselect?t('再開するには、同じ工場のオートセーブをもう一度点線枠にドロップしてください。','Monitoring is off. Drop the autosaves from the same factory again to resume.'):blocked?t('監視を停止しました。3枠を再ドロップするか「セーブを読み込む」で手動更新してください。','Monitoring stopped. Drop the autosaves again or use Load saves.'):waiting?$('notice').textContent:auto&&watchingCopy?t('コピーの更新には別途同期が必要です。','A separate sync process must update the copy.')+' '+dir.name:!dir&&ok?t('次の保存は自動で反映されません。「最新に更新」で同じフォルダを選び直してください。','New saves are not tracked. Choose Refresh latest and reselect the same folder.'):window.bchPaused&&dir?dir.name:$('notice').textContent))
  }
  set('miniLed',state+'　·　'+t('画像 ','Icons ')+n+'/'+total+'　·　'+autoText)
 }
@@ -2472,7 +2498,7 @@ let periodOpen=false
 const go=v=>{view=v;el('q').value='';el('f').selectedIndex=0;draw()}
 back.onclick=()=>go(3)
 optsButton.onclick=()=>{periodOpen=!periodOpen;draw()}
-toolsButton.onclick=()=>{hub.classList.toggle('quietHub');draw()}
+toolsButton.id='toggleConnections';toolsButton.onclick=()=>{hub.classList.toggle('quietHub');draw()}
 const groupRules=[[/Nursery|Tree/,'栽培','Growing'],[/Cauldron/,'錬金','Alchemy'],[/Processor|Grinder|Shaper|Assembler|Refiner|Shrink|Workbench|TableSaw/,'加工・組立','Processing'],[/Blender|Alembic|Extractor|BrewBarrel/,'液体・混合','Liquids & mixing'],[/Steam|Stove|Kiln|Athanor|Crucible/,'熱源・炉','Heat & furnaces'],[/Container|JunkBarrel/,'保管・仮置き','Storage'],[/Hopper|Cannon|Filter|Splitter|Merger|catapult|BounceShroom|Pipe/,'搬送・分岐','Transport'],[/Track|Elevator|Lift/,'軌道・昇降','Rail & lifts'],[/Portal|Flask_Output/,'ポータル','Portals'],[/Stand|Checkout|ShopEntrance/,'販売','Sales'],[/Altar/,'祭壇','Altars'],[/.*/,'装飾・その他','Other']]
 function dashboard(p){
 let w=words,home=view===3,fmt=n=>Number.isFinite(n)?n.toLocaleString():'—'
@@ -2578,5 +2604,5 @@ el('l').replaceChildren()
 dashboard(p)
 }
 for(let key of ['g','p','q','f'])el(key).oninput=draw
-const notice=document.createElement('p');box.prepend(notice);window.liveNotice=s=>{notice.textContent=s;if(sets.length){wrap.hidden=true;hub.classList.remove('quietHub')}};window.receiveLive=g=>{notice.textContent='';if(sets[0]?.live)sets.shift();sets.unshift(g);el('g').replaceChildren();el('p').replaceChildren();periodOpen=false;go(3);hub.classList.add('quietHub')};draw();let lang=en;setInterval(()=>{if(lang!==en){lang=en;draw()}},500)
+const notice=document.createElement('p');box.prepend(notice);window.liveNotice=s=>{notice.textContent=s;if(sets.length){wrap.hidden=true;hub.classList.remove('quietHub')}};window.receiveLive=g=>{notice.textContent='';if(sets[0]?.live)sets.shift();sets.unshift(g);el('g').replaceChildren();el('p').replaceChildren();periodOpen=false;go(3);hub.classList.toggle('quietHub',!['blocked','reselect'].includes(watchState))};draw();let lang=en;setInterval(()=>{if(lang!==en){lang=en;draw()}},500)
 })()</script><script defer src=html2canvas.min.js></script><script defer src="export.js?v=png44"></script></html>
