@@ -1530,6 +1530,7 @@ function watchFiles(files){
  values:()=>files,queryPermission:o=>permission('queryPermission',o),
  requestPermission:o=>permission('requestPermission',o)}
 }
+let watchingCopy=false
 async function scan(){
  if(window.bchPaused||!dir||busy||!$('again').hidden)return
  let handle=dir,id=rev;busy=true
@@ -1549,6 +1550,7 @@ async function scan(){
  if(!f||t.lastModified>f.lastModified)f=t
  }
  if(id!==rev)return
+ watchingCopy=!f&&!!mirror
  f=f||mirror
  if(!f){msg(en?'No autosave. Choose a slot manually.':'オートセーブがありません。手動で選択してください。');return}
  let stamp=[f.name,f.size,f.lastModified].join('|')
@@ -1570,7 +1572,7 @@ async function scan(){
  if(token||wasLoaded){tab=prev;selected=sel;$('query').value=q;if(!follow)$('day').value=Math.min(old,rows.length);render()}
  token=stamp;msg('自動更新中　'+handle.name+'　保存 '+new Date(f.lastModified).toLocaleString())
  }catch(e){if(id===rev)msg('更新待ち　'+e.message+'（再試行します）')}finally{busy=false}}
-function startWatch(h){window.bchPaused=false;readGen++;machineGen++;rev++;dir=h;token='';mode(true);scan()}
+function startWatch(h){watchingCopy=false;window.bchPaused=false;readGen++;machineGen++;rev++;dir=h;token='';mode(true);scan()}
 $('stop').onclick=stop
 $('again').onclick=async()=>{try{let h=dir;if(await h.requestPermission({mode:'read'})==='granted'&&dir===h){$('again').hidden=true;scan()}}catch{msg('フォルダを選び直してください')}}
 $('watch').onclick=async()=>{try{let h=await showDirectoryPicker({mode:'read',id:'bchfactory'});startWatch(h);cache(h).catch(()=>$('mem').textContent='今回は画面を閉じるまで有効です')}catch(e){if(e.name!=='AbortError')msg('選択できません。手動でセーブを開いてください。')}}
@@ -2017,6 +2019,51 @@ if(!pc){
  auto.innerHTML=duo('最新を自動読込','Latest autosave')
  manual.innerHTML=duo('セーブ枠を選択','Select slot')
  controls.append(help)
+ if(window.showDirectoryPicker&&window.DataTransferItem?.prototype.getAsFileSystemHandle){
+ const zone=add('div',controls,'')
+ zone.id='watchDrop'
+ zone.style.cssText='margin-top:8px;padding:12px;border:2px dashed #977039;border-radius:8px;text-align:center'
+ zone.innerHTML=duo('同じ工場の AutoSave0.sav ～ 2.sav をここにドロップして自動監視（試作）','Drop AutoSave0.sav through AutoSave2.sav from one factory here to monitor them (beta)')
+ const guide=add('details',controls,'')
+ guide.id='watchGuide'
+ guide.style.cssText='margin-top:6px;line-height:1.55;overflow-wrap:anywhere'
+ add('summary',guide,'').innerHTML=duo('自動監視の手順と停止方法（Windows）','Set up and stop monitoring (Windows)')
+ const steps=add('ol',guide,'')
+ steps.style.paddingLeft='1.5em'
+ const step=(ja,eng)=>{const li=add('li',steps,'');li.innerHTML=duo(ja,eng);li.style.marginBottom='7px';return li}
+ const first=step('Win + E でエクスプローラーを開き、Alt + D でアドレス欄を選びます。次のパスを貼り付けて Enter を押します。','Press Win + E to open File Explorer, then Alt + D. Paste this path in the address bar and press Enter.')
+ const pathText=add('code',first,'%LOCALAPPDATA%\\AlchemyFactory\\Saved\\SaveGames')
+ pathText.style.cssText='display:block;user-select:all;white-space:normal'
+ step('目的の工場フォルダを開きます。複数ある場合は、ゲームのロード画面の保存日時と照合してください。','Open your factory folder. If there are several, match the save times with the in-game load screen.')
+ step('Ctrl を押しながら同じ工場の AutoSave0.sav、AutoSave1.sav、AutoSave2.sav をクリック。拡張子が非表示なら AutoSave0～2 と表示されます。','Hold Ctrl and select AutoSave0.sav, AutoSave1.sav and AutoSave2.sav from that factory. Windows may hide the .sav extension.')
+ step('Ctrl を離し、選択したファイルの一つをつかんで、まとめて上の点線枠にドロップします。監視対象は選んだ枠だけです。新しい枠ができたら全枠を再度ドロップしてください。','Release Ctrl and drag the selected files together onto the dashed box above. Only dropped slots are monitored. Drop the full set again if the game creates another slot.')
+ step('「自動更新中」と対象の枠名を確認します。このタブを開いたまま次のオートセーブ後に戻り、保存日時が変わったか確認してください。約10秒ごとに確認し、保存日時が最新の枠を読み込みます。','Check for Auto refresh and the slot names. Keep this tab open. After the next autosave, return and check that the save time changed. The app checks about every 10 seconds and loads the most recently saved slot.')
+ step('「詳細設定・自動監視」で「一時停止」または「停止・設定解除」を選びます。手動でセーブを開いても監視は止まります。','Under Advanced · Auto refresh, choose Pause or Stop &amp; forget. Manually opening a save also stops monitoring.')
+ add('p',guide,'').innerHTML=duo('制限された場合は「セーブを読み込む」で SaveGames と工場・枠を選び、次回から「最新に更新」で同じフォルダを選び直してください。','If access is blocked, use Load saves to select SaveGames, a factory and a slot. Next time use Refresh latest and reselect the same folder.')
+ const feedback=add('small',zone,'');feedback.setAttribute('role','status');feedback.style.display='block'
+ let serial=0
+ zone.ondragover=e=>{e.preventDefault();e.stopPropagation();e.dataTransfer.dropEffect='copy'}
+ zone.ondrop=async e=>{
+ e.preventDefault();e.stopPropagation()
+ const seq=++serial,prior=rev
+ feedback.textContent=words('確認中…','Checking…')
+ try{
+ const items=Array.from(e.dataTransfer.items)
+ if(!items.length||items.length>3||items.some(i=>i.kind!=='file'||!autoSlot(i.getAsFile()?.name)))throw Error()
+ const files=await Promise.all(items.map(i=>i.getAsFileSystemHandle()))
+ if(files.some(h=>h?.kind!=='file'||!autoSlot(h.name))||new Set(files.map(h=>h.name.toLowerCase())).size!==files.length)throw Error()
+ const handle=watchFiles(files)
+ if(await handle.queryPermission({mode:'read'})!=='granted')throw Error()
+ for(const h of files){
+ const f=await h.getFile()
+ if(!f.size||f.size>250000000||!new TextDecoder().decode(await f.slice(0,8192).arrayBuffer()).includes('CHAF'))throw Error()
+ }
+ if(seq!==serial||rev!==prior)return
+ slotGroups=[handle];follow(handle)
+ }catch{if(seq===serial)feedback.textContent=words('監視を開始できません。SAVを確認するか手動で読み込んでください。','Could not start monitoring. Check the files or load manually.');return}
+ finally{if(seq===serial&&feedback.textContent===words('確認中…','Checking…'))feedback.textContent=''}
+ }
+ }
  direct.onclick=()=>$('pick').click()
  $('savPaths').append($('findSave'))
  $('findSave').hidden=true
@@ -2150,6 +2197,37 @@ if(!pc){
  info.textContent=watch?words('更新日時が最新のオートセーブを追跡します。','Track the most recently modified autosave.'):words('枠を選ぶと自動更新を停止します。','Selecting a slot stops automatic updates.')
  if(handle.snapshot)info.textContent=words('一括読込・手動更新。枠を選ぶと自動更新を停止します。','Snapshot. Selecting a slot stops automatic updates. Select files again to refresh.')
  if(!files.length){info.textContent=words('元の枠を選ぶにはゲームの SaveGames を指定してください。','Choose the original SaveGames folder to see slots.');return}
+ if(!watch&&newest&&handle.snapshot&&window.showDirectoryPicker){
+ const enable=action(out,words('最新を読み込んで自動監視','Load latest and monitor'),async()=>{
+ const valid=()=>live()&&id===version
+ enable.disabled=true
+ try{
+ const target=await showDirectoryPicker({mode:'read',id:'bchfactory'})
+ if(!valid())return
+ let last,mirror
+ for await(const h of target.values()){
+ if(h.kind!=='file')continue
+ if(/^BCH-latest[.]sav$/i.test(h.name))mirror=await h.getFile()
+ if(autoSlot(h.name)){
+ const current=await h.getFile()
+ if(!last||current.lastModified>last.lastModified)last=current
+ }
+ }
+ last=last||mirror
+ const src=newest.file
+ if(!valid())return
+ const digest=last&&last.size===src.size&&src.size>0&&src.size<=250000000&&await signature(await src.arrayBuffer())
+ if(!digest||digest!==await signature(await last.arrayBuffer())){
+ if(valid())info.textContent=words('最新SAVが一致しません。監視先を確認してください。','Latest save does not match. Check the folder.')
+ return
+ }
+ if(!valid())return
+ slotGroups=[target];follow(target)
+ }catch{if(valid())info.textContent=words('監視を開始できませんでした。下の枠を選ぶと手動で読み込めます。','Monitoring did not start. Select a slot below for manual loading.')}
+ finally{enable.disabled=false}
+ })
+ add('small',out,words(' 同じ工場のフォルダを指定します。Chrome が拒否する場合は手動更新です。BCH-Live はコピー先のため別途同期が必要です。',' Choose the same factory folder. If blocked, refresh manually. BCH-Live is a copy and requires separate syncing.')).style.display='block'
+ }
  if(watch&&!newest)info.textContent=words('オートセーブがありません','No autosaves here')
  for(const group of [true,false]){
  const subset=files.filter(r=>autoSlot(r.file.name)===group).sort((a,b)=>a.file.name.localeCompare(b.file.name))
@@ -2214,7 +2292,7 @@ function update(){
  const n=Object.keys(gameImages).length,total=Object.keys(iconFiles).length
  const ok=!$('main').hidden||machinesBCH.length>0,auto=pc?pcOn:!!dir&&!window.bchPaused&&$('again').hidden
  const state=ok?t('読込済み','Loaded'):t('未読込','No save')
- const autoText=auto?t('自動更新中','Auto refresh'):pc||dir?t('停止中','Paused'):t('未設定','Off')
+ const autoText=auto&&!pc&&watchingCopy?t('コピー先を監視中','Watching copy'):auto?t('自動更新中','Auto refresh'):pc||dir?t('停止中','Paused'):ok?t('手動更新','Manual refresh'):t('未設定','Off')
  set('saveLed',(ok?'● ':'○ ')+state+(machinesBCH.length?' · '+ledgerEquipmentCount(machinesBCH).toLocaleString()+t(' 件',' objects'):''),ok)
  set('saveMsg',slotDescription()||(!$('main').hidden?$('status').textContent:$('machineStatus').textContent||$('status').textContent))
  set('artLed',(n?'● ':'○ ')+n+' / '+total+(n&&n<total?t('　一部未取得',' incomplete'):''),n===total)
@@ -2224,7 +2302,7 @@ function update(){
  if(pc)set('syncMsg',t('Steam とセーブの場所を自動検出','Automatic Steam and save discovery'))
  if(!pc){
  pause.hidden=!dir||!$('again').hidden;pause.textContent=window.bchPaused?t('再開','Resume'):t('一時停止','Pause')
- set('syncMsg',window.bchPaused&&dir?dir.name:$('notice').textContent)
+ set('syncMsg',auto&&watchingCopy?t('コピーの更新には別途同期が必要です。','A separate sync process must update the copy.')+' '+dir.name:!dir&&ok?t('次の保存は自動で反映されません。「最新に更新」で同じフォルダを選び直してください。','New saves are not tracked. Choose Refresh latest and reselect the same folder.'):window.bchPaused&&dir?dir.name:$('notice').textContent)
  }
  set('miniLed',state+'　·　'+t('画像 ','Icons ')+n+'/'+total+'　·　'+autoText)
 }
@@ -2395,7 +2473,7 @@ const go=v=>{view=v;el('q').value='';el('f').selectedIndex=0;draw()}
 back.onclick=()=>go(3)
 optsButton.onclick=()=>{periodOpen=!periodOpen;draw()}
 toolsButton.onclick=()=>{hub.classList.toggle('quietHub');draw()}
-const groupRules=[[/Nursery|Tree/,'栽培','Growing'],[/Cauldron/,'錬金','Alchemy'],[/Processor|Grinder|Shaper|Assembler|Refiner|Shrink|Workbench|TableSaw/,'加工・組立','Processing'],[/Blender|Alembic|Extractor|BrewBarrel/,'液体・混合','Liquids & mixing'],[/Steam|Stove|Kiln|Athanor|Crucible/,'熱源・炉','Heat & furnaces'],[/Container|PhantomTempBag|JunkBarrel/,'保管・仮置き','Storage'],[/Hopper|Cannon|Filter|Splitter|Merger|catapult|BounceShroom|Pipe/,'搬送・分岐','Transport'],[/Track|Elevator|Lift/,'軌道・昇降','Rail & lifts'],[/Portal|Flask_Output/,'ポータル','Portals'],[/Stand|Checkout|ShopEntrance/,'販売','Sales'],[/Altar/,'祭壇','Altars'],[/.*/,'装飾・その他','Other']]
+const groupRules=[[/Nursery|Tree/,'栽培','Growing'],[/Cauldron/,'錬金','Alchemy'],[/Processor|Grinder|Shaper|Assembler|Refiner|Shrink|Workbench|TableSaw/,'加工・組立','Processing'],[/Blender|Alembic|Extractor|BrewBarrel/,'液体・混合','Liquids & mixing'],[/Steam|Stove|Kiln|Athanor|Crucible/,'熱源・炉','Heat & furnaces'],[/Container|JunkBarrel/,'保管・仮置き','Storage'],[/Hopper|Cannon|Filter|Splitter|Merger|catapult|BounceShroom|Pipe/,'搬送・分岐','Transport'],[/Track|Elevator|Lift/,'軌道・昇降','Rail & lifts'],[/Portal|Flask_Output/,'ポータル','Portals'],[/Stand|Checkout|ShopEntrance/,'販売','Sales'],[/Altar/,'祭壇','Altars'],[/.*/,'装飾・その他','Other']]
 function dashboard(p){
 let w=words,home=view===3,fmt=n=>Number.isFinite(n)?n.toLocaleString():'—'
 tabs.style.display='none';back.hidden=home;back.textContent=w('‹ 工場概要','‹ Overview')
@@ -2405,7 +2483,7 @@ toolsButton.textContent=hub.classList.contains('quietHub')?w('セーブ読込・
 if(!home)return
 overview.replaceChildren()
 function add(t,str,parent=overview){let e=document.createElement(t);e.textContent=str;parent.append(e);return e}
-let b=p.endInfra,entries=Object.entries(b.types),total=entries.reduce((s,[k,n])=>s+n,0),down=p.list.filter(r=>r[7]===2&&r[6]!=null),pending=p.list.filter(r=>r[10]).length
+let b=p.endInfra,entries=Object.entries(b.types).filter(([id])=>id!=='PhantomTempBag'),total=entries.reduce((s,[k,n])=>s+n,0),down=p.list.filter(r=>r[7]===2&&r[6]!=null),pending=p.list.filter(r=>r[10]).length
 let ready=p.machines.filter(([id,parts,ok])=>ok&&parts.every(v=>v[2]>0)&&p.list.find(r=>r[0]===id)?.[3]!=null&&p.lv!=null&&p.aligned).length
 let steam=p.steam.every(v=>Number.isFinite(v?.[0]))?p.steam.reduce((s,v)=>s+v[0],0)/(p.to-p.from):null
 add('p',(sets[+el('g').value].live?w('読込SAV　設備・設置物 ','Opened SAV · objects '):w('保存済みの集計　設備・設置物 ','Snapshot · objects '))+fmt(total)+w(' 件　推定工場効率 Lv.',' · est. efficiency Lv.')+(p.lv??'—')+(p.single?w('　単日・比較待ち',' · single day'): ''))
