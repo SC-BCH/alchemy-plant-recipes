@@ -1973,7 +1973,7 @@ if(typeof showOpenFilePicker==='function'){
  }
  }
 }
-if(!pc&&window.showDirectoryPicker){
+if(!pc){
  const words=(ja,eng)=>en?eng:ja
  const panel=document.createElement('dialog')
  panel.id='slotPanel'
@@ -1987,6 +1987,7 @@ if(!pc&&window.showDirectoryPicker){
  const direct=$('open')
  const auto=action(controls,'',()=>openSlots(true))
  const manual=action(controls,'',()=>openSlots(false))
+ auto.hidden=!window.showDirectoryPicker
  auto.innerHTML=duo('最新を自動読込','Latest autosave')
  manual.innerHTML=duo('セーブを選択','Select save')
  $('savPaths').append($('findSave'))
@@ -2006,8 +2007,36 @@ if(!pc&&window.showDirectoryPicker){
  const close=action(panel,words('閉じる','Close'),()=>panel.close())
  close.style.float='right'
  add('h2',panel,watch?words('最新のオートセーブ','Latest autosave'):words('セーブを選択','Select save'))
- add('p',panel,words('SaveGames または工場フォルダを選択してください。','Choose SaveGames or a factory folder.'))
- action(panel,words('フォルダを選択','Choose folder'),async()=>{
+ add('p',panel,words('SaveGames または工場フォルダを選択。制限された場合は同じ工場のSAVを複数選択できます。','Choose SaveGames or a factory folder. If blocked, select SAV files from one factory.'))
+ add('code',panel,'%LOCALAPPDATA%\\AlchemyFactory\\Saved\\SaveGames').style.overflowWrap='anywhere'
+ add('p',panel,words('「アップロード」と表示されてもSAVは端末内で解析します。一括読込後の更新は再選択してください。','Even if prompted to upload, saves are processed locally. Select again to refresh a batch.'))
+ function batch(folder){
+ const input=add('input',panel,'')
+ input.type='file';input.multiple=true;input.hidden=true
+ if(folder)input.webkitdirectory=true
+ else input.accept='.sav'
+ input.onchange=()=>{
+ if(!live()||!input.files.length)return
+ const groups=new Map()
+ for(const file of input.files){
+ if(!/^(AutoSave[0-2]|SaveGame\d)\.sav$/i.test(file.name))continue
+ const parts=file.webkitRelativePath.split('/');parts.pop()
+ if(parts.length>2)continue
+ const name=parts.at(-1)||words('選択したSAV','Selected saves')
+ if(!groups.has(name))groups.set(name,[])
+ groups.get(name).push({name:file.name,kind:'file',getFile:async()=>file})
+ }
+ version++;out.replaceChildren();select.hidden=true
+ slotGroups=Array.from(groups,([name,items])=>({name,snapshot:true,values:()=>items}))
+ if(!slotGroups.length){info.textContent=words('対象のSAVがありません。SaveGames または工場フォルダを選択してください。','No slots found. Choose SaveGames or a factory folder.');return}
+ watch=false
+ panel.querySelector('h2').textContent=words('セーブを選択','Select save')
+ populate()
+ }
+ if(!folder||'webkitdirectory' in input)action(panel,folder?words('フォルダ一括読込','Load folder'):words('SAVを複数選択','Select SAV files'),()=>{input.value='';input.click()})
+ }
+ batch(true);batch(false)
+ if(watch)action(panel,words('自動更新用フォルダを選択','Choose folder for auto-update'),async()=>{
  try{
  const root=await showDirectoryPicker({mode:'read',id:'bchsaveparents'})
  const {candidates}=await listSaveFolders(root)
@@ -2050,8 +2079,9 @@ if(!pc&&window.showDirectoryPicker){
  }
  if(!live()||id!==version)return
  const newest=files.filter(r=>autoSlot(r.file.name)).sort((a,b)=>b.file.lastModified-a.file.lastModified)[0]
- if(resume&&watch&&newest){follow(handle);return}
+ if(resume&&watch&&newest&&!handle.snapshot){follow(handle);return}
  info.textContent=watch?words('更新日時が最新のオートセーブを追跡します。','Track the most recently modified autosave.'):words('枠を選ぶと自動更新を停止します。','Selecting a slot stops automatic updates.')
+ if(handle.snapshot)info.textContent=words('一括読込・手動更新。枠を選ぶと自動更新を停止します。','Snapshot. Selecting a slot stops automatic updates. Select files again to refresh.')
  if(!files.length){info.textContent=words('元の枠を選ぶにはゲームの SaveGames を指定してください。','Choose the original SaveGames folder to see slots.');return}
  if(watch&&!newest)info.textContent=words('オートセーブがありません','No autosaves here')
  for(const group of [true,false]){
@@ -2082,7 +2112,8 @@ if(!pc&&window.showDirectoryPicker){
  }
  }catch{if(live()&&id===version)info.textContent=words('フォルダを選び直してください','Choose the folder again')}
  }
- if(!slotGroups.length&&(slotFolder||dir))slotGroups=[slotFolder||dir]
+ if(watch&&slotGroups[0]?.snapshot)return
+ if(!slotGroups.length&&(slotFolder||dir)&&!(slotFolder||dir).snapshot)slotGroups=[slotFolder||dir]
  if(slotGroups.length){
  if(watch&&slotFolder&&slotGroups.includes(slotFolder)){
  select.replaceChildren();for(const h of slotGroups)add('option',select,h.name)
