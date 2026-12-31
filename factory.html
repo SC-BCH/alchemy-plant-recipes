@@ -845,6 +845,15 @@ function sandboxFlag(s){
  let flag=s.charCodeAt(p)
  return flag===0||flag===1?flag:null
 }
+function readSkillRanks(st){
+ if(!st)return null
+ return ['FactorySpeed','Conveyer','ThrowingEfficiency','AlchemySkill','FuelEfficiency','FertilizeEfficiency','BargainingSkill','AltarEfficiency','QuestSkill'].map(id=>{
+  const keys=st.keys.filter(k=>k.startsWith(id)&&/^[0-9]+$/.test(k.slice(id.length)))
+  const plus=st.skills.filter(([k])=>k===id+'13'),n=keys.length,b=plus[0]?.[1]??0
+  if(n>12||keys.some((_,i)=>!keys.includes(id+(i+1)))||plus.length>1||b<0||(b>0&&n!==12))return null
+  return [n,b,n+b]
+ })
+}
 function profile(s){
  try{
  const u=i=>{if(i<0||i+4>s.length)throw Error();return s.charCodeAt(i)|s.charCodeAt(i+1)<<8|s.charCodeAt(i+2)<<16|s.charCodeAt(i+3)<<24}
@@ -883,9 +892,9 @@ for(let [id,k,box,v] of arr){keys.push(id+'-'+k);for(let [item,n] of v)if(n>0){l
 let index=new Map([...nodes].map(([i,r])=>[+i.split('-')[1],[i,r]]));let cargo={},counts={},bad=0;for(let [id,k,q,x,y,z,pi,ph,h] of items){let a=index.get(id),d=a?Math.hypot(x-a[1][0],y-a[1][1],z-a[1][2]):Infinity;let c=[pi===255,ph,h,Math.round(d)];counts[c]=(counts[c]||0)+1;if(!a||pi>3||ph||h||d>13||!/^\w+$/.test(k)||q<1||q>10000){bad++;continue}if(Object.hasOwn(Object.prototype,k))continue;let v=cargo[k]??={};v[a[0]]=(v[a[0]]||0)+q}
 let belt=Object.fromEntries(Object.entries(cargo).map(([k,v])=>[k,Object.values(v).reduce((a,b)=>a+b,0)]))
 
-let day=daily.rows.length;let by={},st=daily.stats,bonus=st?.skills.find(s=>s[0]==='FactorySpeed13')?.[1],lv=bonus==null?null:st.keys.filter(s=>/^FactorySpeed\d+$/.test(s)).length+bonus
+let day=daily.rows.length;let by={},ranks=readSkillRanks(daily.stats),lv=ranks?.[0]?.[2]??null
 for(let [,type,item] of r){if(!item)continue;let id=item.replace(/_Alt$/,''),machine=type.replace(/_Sym$/,'');by[id]??={};by[id][machine]=(by[id][machine]||0)+1}
-let infra={types:Object.fromEntries(Object.entries(Object.groupBy(r,v=>v[1])).map(([k,v])=>[k,v.length])),boiler:r.filter(v=>v[1]==='SteamBoiler').length,heater:r.filter(v=>v[1]==='SteamHeater').length,nursery:r.filter(v=>v[1]==='AutoNursery').length,read:0,withItem:0,fert:0,box:0,other:0,belt:belt.PanaceaElixir||0}
+let infra={ranks,types:Object.fromEntries(Object.entries(Object.groupBy(r,v=>v[1])).map(([k,v])=>[k,v.length])),boiler:r.filter(v=>v[1]==='SteamBoiler').length,heater:r.filter(v=>v[1]==='SteamHeater').length,nursery:r.filter(v=>v[1]==='AutoNursery').length,read:0,withItem:0,fert:0,box:0,other:0,belt:belt.PanaceaElixir||0}
 for(let [,k,box,v] of arr){let qty=v.filter(z=>z[0]==='PanaceaElixir').reduce((s,z)=>s+z[1],0)
 if(k==='AutoNursery'){infra.read++;if(qty>0)infra.withItem++;infra.fert+=qty}else if(box)infra.box+=qty;else infra.other+=qty}
 log(day,infra.read,infra.fert)
@@ -1467,8 +1476,7 @@ data={rows:lines.map((l,i)=>{let a=l.split(',');if(a.length!==23||+a[0]!==i+1||/
 if(!data.rows.length)throw Error('記録がありません')
 applyDaily(data,name,csv,file,folder)}
 function applyDaily(data,name,csv,file,folder){
- const st=data.stats,bonus=st?.skills.find(v=>v[0]==='FactorySpeed13')?.[1]
- const estimate=st?.keys.filter(k=>/^FactorySpeed[0-9]+$/.test(k)).length+bonus
+ const estimate=readSkillRanks(data.stats)?.[0]?.[2]
  window.planLevel=Number.isInteger(estimate)&&estimate>=0&&estimate<=99?estimate:null
  window.dispatchEvent(new Event('planSkill'))
  slotSource=null;if(file&&!csv)noteSlot(file,folder);dailyName=name;dailyWarn=data.warnings;legacy=csv;rows=data.rows;dailySave();sold=[...new Set(rows.flatMap(r=>Object.keys(r).filter(k=>r[k][1]>0)))]
@@ -2527,6 +2535,19 @@ card(2,w('蒸気／ゲーム日','Steam / game day'),fmt(steam),w('ボイラー 
 let note=add('div','');note.className='sumline'
 if(p.to-p.from>=2&&down.length){let sorted=down.slice().sort((a,b)=>(a[2]-a[1])-(b[2]-b[1]));add('div',w('連続で在庫減少　','Falling stock · ')+sorted.slice(0,3).map(r=>((en?enNames:jpNames)[r[0]]||r[0])+' '+fmt(r[2]-r[1])).join('　'),note)}
 add('div',w('自動苗床の万能薬　','Nurseries with Panacea · ')+fmt(b.withItem)+' / '+fmt(b.read)+w(' 基で確認',' checked')+(b.nursery>b.read?w('（一部未読）',' (partial)'):''),note)
+if(b.ranks?.length===9){
+ const box=add('details','');box.id='savSkills'
+ add('summary',w('スキル一覧（推定）','Skills (estimated)')+' · '+p.to+w('日目までのSAV',' d save'),box)
+ const grid=add('div','',box)
+ grid.style.cssText='display:grid;grid-template-columns:1fr repeat(3,auto);gap:5px 12px;font-size:13px;padding:8px 0'
+ for(const h of [w('スキル','Skill'),w('通常','Base'),w('追加','Extra'),w('推定Lv','Est. Lv')])add('b',h,grid)
+ const labels=w(['工場効率','コンベア','投擲効率','錬金術','燃料効率','肥料効率','価格交渉','祭壇効率','クエスト'],['Factory efficiency','Conveyor','Throwing','Alchemy','Fuel efficiency','Fertilizer efficiency','Bargaining','Altar efficiency','Quests'])
+ b.ranks.forEach((v,i)=>{
+  add('span',labels[i],grid)
+  for(let j=0;j<3;j++)add(j===2?'b':'span',v?String(v[j]):'—',grid).style.textAlign='right'
+ })
+ add('small',w('比較終了側のSAV。名称は仮訳。通常解放数＋追加数で推定。0は取得記録なし、—は判定不可。生産設計で使える補正は工場効率のみです。','End save. Provisional names. Base unlocks + extra ranks. 0 means no unlock recorded, — unknown. Only factory efficiency is modeled.'),box)
+}
 let groups=add('details','');groups.id='categoryBreakdown';add('summary',w('設備の内訳','Equipment breakdown'),groups)
 let sums=groupRules.map(([re,ja,eng],i)=>{let rows=entries.filter(([id])=>groupRules.findIndex(([test])=>test.test(id))===i);return [w(ja,eng),rows,rows.reduce((s,v)=>s+v[1],0)]}).filter(a=>a[2]).sort((a,b)=>b[2]-a[2])
 for(let [label,rows,count] of sums){let d=add('details','',groups),title=add('summary','',d);title.className='groupRow';add('span',label,title);add('i','',title).style.width=100*count/sums[0][2]+'%';add('strong',fmt(count)+' · '+(100*count/total).toFixed(1)+'%',title);for(let [id,n] of rows.sort((a,b)=>b[1]-a[1]))add('p',((en?enNames:jpNames)[id]||id)+'　'+fmt(n),d)}
