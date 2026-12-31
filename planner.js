@@ -30,6 +30,50 @@ function options(id){
 }
 const products=RECIPE_DATA.items.filter(i=>!i.virtual&&(RECIPE_DATA.recipes.some(r=>r.output===i.id&&!r.virtual&&r.inputs.length)||i.target!=null))
 let target='Mars',qty=200,mins=24,level=0,mode='base',focus=target,choices=new Map(),page=0,filter='all',notice=''
+const limits=new Map()
+function capacity(plan){
+ const rows=plan.rows
+ const key=(x,k)=>JSON.stringify([target,x.id,k,k==='units'?x.r.id:''])
+ const field=(x,k)=>'<input data-limit="'+esc(key(x,k))+'" aria-label="'+esc(names(x.id)+' '+(k==='units'?t('台数','machines'):t('供給上限','supply cap'))) +'" type="number" min="0" max="9007199254740991" step="1" placeholder="'+(k==='units'?num(x.count):num(x.amount))+'" value="'+(limits.get(key(x,k))??'')+'">'
+ const caps=new Map()
+ let missing=false
+ const body=rows.map(x=>{
+  let cap=limits.get(key(x,'supply'))??x.amount
+  if(x.r){
+   if(!x.time)missing=true
+   else cap=Math.min(cap,(limits.get(key(x,'units'))??x.count??0)*Math.floor(mins*60/x.time+1e-9)*x.r.quantity)
+  }
+  caps.set(x.id,cap)
+  const ok=!x.r||x.time
+  return '<tr><td>'+ (x.depth+1)+' · '+esc(names(x.id))+'</td><td>'+num(x.amount)+'</td><td>'+(x.r?field(x,'units'):'—')+'</td><td>'+field(x,'supply')+'</td><td class="'+(cap<x.amount?'note':'')+'">'+(ok?percent(cap,x.amount):'—')+'</td><td>'+(ok?num(x.amount-cap):'—')+'</td></tr>'
+ }).join('')
+ function percent(a,b){return num(Math.floor(10000*a/b)/100)+'%'}
+ // All consumers precede their ingredients. Combine shared demand before rounding.
+ function fits(n){
+  const need=new Map([[target,n]])
+  for(const x of rows){
+   const amount=need.get(x.id)||0
+   if(amount>caps.get(x.id))return false
+   if(x.r){
+    const batches=Math.ceil(amount/x.r.quantity-1e-9)
+    for(const i of x.r.inputs)need.set(i.id,(need.get(i.id)||0)+batches*i.quantity)
+   }
+  }
+  return true
+ }
+ let lo=0,hi=qty
+ while(lo<hi){
+  const mid=Math.ceil((hi+lo)/2)
+  if(fits(mid))lo=mid
+  else hi=mid-1
+ }
+ const short=rows.filter(x=>caps.get(x.id)<x.amount)
+ const result=plan.pending||missing?t('未選択工程または処理時間不明のため未確定','Pending steps or missing cycle times'):esc(names(target))+' '+num(lo)+' / '+num(qty)+'　'+percent(lo,qty)
+ return '<section id="capacity"><h3>'+t('工程別の充足率と最終生産量','Step coverage and final output')+'</h3><div class="stat">'+result+'</div>'+
+ (short.length?'<p class="note">'+t('不足工程　','Shortfalls ')+short.map(x=>esc(names(x.id))).join(' / ')+'</p>':'')+
+ '<small>'+t('期間内の稼働台数・供給上限を入力。空欄は必要量を満たす前提。各行はその工程単独の充足率。最終量は全工程の制約と完成バッチを考慮し目標まで。立ち上げ・搬送待ちは除外。','Enter machine counts and period supply caps. Blanks assume sufficient capacity. Rows show local coverage. Final output accounts for all limits and whole batches up to target. No startup or transport delays.')+'</small>'+
+ table([t('工程','Step'),t('必要量','Need'),t('稼働台数','Machines'),t('供給上限','Supply cap'),t('充足率','Coverage'),t('不足量','Short')],body)+btn(t('上限と台数をリセット','Clear limits'),'clearLimits')+'</section>'
+}
 function calc(picks){
  const order=[],seen=new Set(),active=new Set(),depth=new Map([[target,0]])
  function visit(id){
@@ -220,7 +264,7 @@ function render(){
  const next=rows.find(x=>pending(x)&&x.id!==focus)
  root.innerHTML=quick?style+controls+calculator(visible,paths):style+controls+'<section><div class="flex"><b>'+t('設備小計 ','Machines ')+num(plan.total)+t(' 台　未選択 ',' · pending ')+plan.pending+t(' 工程　台数未確定 ',' · unknown ')+plan.unknown+'</b>'+(next?btn(t('次の未選択工程へ →','Next open step →'),'row'+rows.indexOf(next)):'')+'</div></section>'+
  '<div class="grid">'+steps+methods+'</div><section><h3>'+t('④ 建設前の集計','④ Build summary')+'</h3><b>'+t('必要設備','Machines')+'</b><p>'+(list||'—')+'</p><b>'+t('別途用意する素材','External inputs')+'</b><p>'+(raw||'—')+'</p>'+
- resources(rows,pending)+
+ capacity(plan)+resources(rows,pending)+
  table([t('工程','Product'),t('必要量','Demand'),t('実行回数','Batches'),t('設備','Machine'),t('台数','Count')],rows.map(x=>'<tr><td>'+esc(names(x.id))+'</td><td>'+num(x.amount)+'</td><td>'+num(x.b)+'</td><td>'+(x.r?esc(machine(x.r)):pending(x)?t('未選択','Pending'):t('別途用意','External'))+'</td><td>'+num(x.count)+'</td></tr>').join(''))+
  '<small>'+t('各工程に材料が常時届く前提の理論値。共通素材は合算し、設備は工程ごとに専用とします。工場効率のみ補正。立ち上げ、搬送、燃料、蒸気、副産物の再利用は含みません。','Theoretical values with continuous supply. Shared inputs are combined. Dedicated machines per step. Only factory efficiency is applied. Startup, logistics, fuel, steam and by-product reuse excluded.')+'</small></section>'
  root.onclick=e=>{
@@ -242,6 +286,7 @@ function render(){
   if(a.startsWith('row')){focus=rows[+a.slice(3)].id;page=0;filter='all'}
   if(a.startsWith('pick')){choices.set(focus,opts[+a.slice(4)]);quick=false}
   if(a==='supply')choices.set(focus,null)
+  if(a==='reset'||a==='clearLimits')limits.clear()
   if(a==='reset'){choices.clear();focus=target;page=0;filter='all'}
   if(['standard','alchemy','all'].includes(a)){filter=a;page=0}
   if(a==='prev')page=Math.max(0,page-1)
@@ -250,6 +295,22 @@ function render(){
  }
  root.onchange=e=>{
   const el=e.target
+  if(el.dataset.limit){
+   if(!el.checkValidity()){el.reportValidity();return}
+   if(el.value==='')limits.delete(el.dataset.limit)
+   else limits.set(el.dataset.limit,+el.value)
+   const panel=root.querySelector('#capacity'),copy=document.createElement('div')
+   copy.innerHTML=capacity(plan)
+   panel.querySelector('.stat').textContent=copy.querySelector('.stat').textContent
+   panel.querySelector('p')?.remove()
+   const note=copy.querySelector('p')
+   if(note)panel.querySelector('.stat').after(note)
+   panel.querySelectorAll('tbody tr').forEach((r,i)=>{
+    const other=copy.querySelectorAll('tbody tr')[i]
+    for(const k of [4,5])r.cells[k].outerHTML=other.cells[k].outerHTML
+   })
+   return
+  }
   if(el.dataset.rate){
    if(!el.checkValidity()){el.reportValidity();return}
    if(el.value==='')rates.delete(el.dataset.rate)
