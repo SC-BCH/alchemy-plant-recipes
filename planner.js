@@ -15,10 +15,15 @@ const num=x=>x==null?'—':x.toLocaleString(en()?'en-US':'ja-JP',{maximumFractio
 const machine=r=>r.mode?(r.mode==='normal'?t('錬金釜','Cauldron'):t('上位錬金釜','Advanced Cauldron')):en()?r.machine:r.machineName||r.machine
 const inputText=(r,b=1)=>r.inputs.map(i=>esc(names(i.id))+' × '+num(i.quantity*b)).join(' ＋ ')
 const cache=new Map()
+const plantRoutes=mode=>RecipeEngine.buildRoutes(mode)
 function options(id){
  if(!cache.has(id)){
  const base=RECIPE_DATA.recipes.filter(r=>r.output===id&&!r.virtual&&r.inputs.length&&r.quantity>0&&!r.inputs.some(i=>i.id===id))
  const alchemy=['normal','advanced'].flatMap(mode=>findRecipes(id,{mode,limit:10000}).recipes)
+ for(const mode of ['normal','advanced']){
+  const r=plantRoutes(mode).get(id)?.recipe
+  if(r?.mode&&!alchemy.some(a=>a.id===r.id))alchemy.unshift(r)
+ }
  cache.set(id,base.concat(alchemy))
  }
  return cache.get(id)
@@ -125,7 +130,35 @@ function resources(rows,pending,preview=false){
  return '<details id="resources" '+(root.querySelector('#resources')?.open?'open':'')+'><summary>'+t('資源と費用の小計','Resource subtotals')+'　'+info+'</summary><p>'+t('選択済み製法の1回分の消費量を入力。別途用意する素材は全量購入として購入品台帳の参考単価を使用。自給分は単価0を入力。空欄で初期値に戻ります。未選択工程・不明分は小計から除外。','Enter consumption per batch. External inputs use ledger prices where available. Enter 0 for own stock. Clear to restore defaults. Pending steps and unknown values are excluded.')+'</p>'+table([t('工程 × 回数／素材 × 数量','Step × batches / input × qty'),...labels],body)+'</details>'
 }
 let quick=false,units=1,previous=null
-function calculator(visible){
+function viaPlants(mode){
+ const routes=plantRoutes(mode),branch=new Map(),picks=new Map(choices)
+ function expand(id){
+  if(branch.has(id))return
+  const route=routes.get(id)
+  if(!route)throw Error('missing')
+  const r=route.recipe?options(id).find(a=>a.id===route.recipe.id):null
+  if(r===undefined)throw Error('missing')
+  branch.set(id,r);picks.set(id,r)
+  if(r)for(const i of r.inputs)expand(i.id)
+ }
+ try{
+  expand(focus)
+  if(!Array.from(branch.values()).some(r=>r?.mode))return null
+  const plan=calc(picks)
+  return {picks,plan,branch}
+ }catch{return null}
+}
+function routeCards(routes){
+ return routes.map(({result,index})=>{
+  const {plan,branch}=result,part=plan.rows.filter(x=>branch.has(x.id))
+  const pots=part.filter(x=>x.r?.mode)
+  const title=index?t('上位錬金釜経由','Advanced cauldron route'):t('錬金釜経由','Cauldron route')
+  return '<section><b>'+title+' → '+esc(machine(part.find(x=>x.id===focus).r))+' → '+esc(names(focus))+'</b><p>'+pots.map(x=>esc(names(x.id))+' × '+num(x.amount)).join(' ／ ')+'</p><small>'+t('計画全体の設備小計 ','Plan machines ')+num(plan.total)+t(' 台　台数未確定 ',' · unknown ')+plan.unknown+t('　未選択 ',' · pending ')+plan.pending+'</small>'+
+  btn(t('この経路を工程設計に反映','Use route in plan'),'route'+index)+
+  '<details><summary>'+t('材料と工程をたどる','Trace ingredients')+'</summary>'+part.map(x=>'<p><b>'+esc(names(x.id))+' × '+num(x.amount)+'</b> '+(x.r?esc(machine(x.r))+' × '+num(x.count)+'<small>← '+inputText(x.r,x.b)+'</small>':t('植物','Plant'))+'</p>').join('')+'</details></section>'
+ }).join('')
+}
+function calculator(visible,paths){
  const buttons=['all','standard','alchemy'].map((k,i)=>btn([t('すべて','All'),t('通常','Standard'),t('錬金釜','Cauldron')][i],k,k===filter)).join('')
  const body=visible.slice(page*6,page*6+6).map(({r,i})=>{
   const base=cycleSeconds(r),sec=base?base/factorySpeed(level):null
@@ -138,8 +171,8 @@ function calculator(visible){
   try{calc(new Map(choices).set(target,r))}catch{valid=false}
   return '<tr class="'+(choices.get(target)===r?'sel':'')+'"><td><b>'+esc(machine(r))+' × '+num(r.quantity)+t('個／回',' per batch')+'</b><small>'+inputText(r)+'</small></td>'+values.map(v=>'<td>'+v+'</td>').join('')+'<td>'+(valid?btn(t('設計に反映','Use in plan'),'pick'+i):'—')+'</td></tr>'
  }).join('')
- return '<section><div class="flex"><label>'+t('稼働台数','Machines running')+'<input type="number" min="1" max="1000000" id="units" value="'+units+'"></label>'+buttons+'</div><p>'+t('各製法を同じ台数で比較。必要台数は目標数量と稼働時間から逆算します。','Compare equal machine counts. Required machines use your target and duration.')+'</p>'+
- (body?table([t('設備・材料／回','Machine · inputs/batch'),t('秒／回','s/batch'),t('毎分','Per min'),t('ゲーム日','Per day'),t('期間生産','Output'),t('過不足','Balance'),t('必要台数','Required'),''],body):t('該当する製法はありません。','No matching recipes.'))+
+ return '<section><div class="flex"><label>'+t('稼働台数','Machines running')+'<input type="number" min="1" max="1000000" id="units" value="'+units+'"></label>'+buttons+'</div>'+paths+'<p>'+t('各製法を同じ台数で比較。必要台数は目標数量と稼働時間から逆算します。','Compare equal machine counts. Required machines use your target and duration.')+'</p>'+
+ (paths&&!body?'':body?table([t('設備・材料／回','Machine · inputs/batch'),t('秒／回','s/batch'),t('毎分','Per min'),t('ゲーム日','Per day'),t('期間生産','Output'),t('過不足','Balance'),t('必要台数','Required'),''],body):t('該当する製法はありません。','No matching recipes.'))+
  (visible.length>6?'<div class="flex">'+btn('‹','prev')+(page+1)+' / '+Math.ceil(visible.length/6)+btn('›','next')+'</div>':'')+
  '<small>'+t('毎分は連続稼働の平均。ゲーム日と期間生産は完了した回数のみ集計。材料が常時届く前提で、この工程だけを計算します。「設計に反映」で品目・条件・製法を適用。「工程設計」で元の設計に戻ります。','Per minute is a steady rate. Day and period count completed batches only. Assumes uninterrupted supply for this step. Use in plan applies the target, settings and recipe. Plan restores the prior design.')+'</small></section>'
 }
@@ -153,6 +186,8 @@ function render(){
  if(!rows.some(x=>x.id===focus))focus=target
  let row=rows.find(x=>x.id===focus)
  const opts=options(focus),visible=opts.map((r,i)=>({r,i})).filter(({r})=>filter==='all'||(filter==='alchemy')===!!(r.mode||r.machine.includes('Cauldron')))
+ const routes=filter==='standard'?[]:['normal','advanced'].map((mode,index)=>({index,result:viaPlants(mode)})).filter(x=>x.result)
+ const paths=routes.length&&(filter==='alchemy'||(!row.r&&!quick))?'<div><small>'+t('植物からの経路例。適用するとこの品目と共通素材を含む下位工程の製法を置き換えます。','Sample routes from plants. Applying replaces this step and upstream recipes, including shared inputs.')+'</small>'+routeCards(routes)+'</div>':''
  page=Math.min(page,Math.max(0,Math.ceil(visible.length/6)-1))
  const controls='<section><h2>'+t('生産設計','Production planning')+'</h2><p>'+btn(t('工程設計','Plan'),'design',!quick)+btn(t('専用計算機','Calculator'),'quick',quick)+'</p><div class="flex">'+
  '<label>'+t('① 作りたい品目','① Product')+'<select id="product">'+products.slice().sort((a,b)=>names(a.id).localeCompare(names(b.id),en()?'en':'ja')).map(i=>opt(i.id,names(i.id),target)).join('')+'</select></label>'+
@@ -171,9 +206,10 @@ function render(){
   body+='<tr class="'+(row.r===r?'sel':'')+'"><td><b>'+esc(machine(r))+'</b><small>'+inputText(r)+'</small><small>'+t('熱量参考値 ','Heat ref. ')+num(r.heat)+'</small>'+(test?'<small data-preview="'+i+'">'+previewText(r)+'</small>':'')+'</td><td>'+num(x?.time)+'</td><td>'+num(r.quantity)+'</td><td>'+num(x?.rate)+'</td><td><b>'+(test&&!x.count&&x.time?t('時間不足','Too short'):num(x?.count))+'</b></td><td>'+(test?btn(row.r===r?t('選択中','Chosen'):t('選択','Choose'),'pick'+i,row.r===r):reason)+'</td></tr>'
  }
  const steps='<section><h3>'+t('② 工程を選ぶ','② Select step')+'</h3><div class="steps">'+rows.map((x,i)=>'<button class="line '+(x.id===focus?'on':'')+'" data-a="row'+i+'">'+(x.depth+1)+'　<b>'+esc(names(x.id))+'</b> × '+num(x.amount)+'<small>'+(x.r?esc(machine(x.r))+' × '+num(x.count):pending(x)?t('製法を選択','Choose recipe'):t('別途用意','Supply separately'))+'</small></button>').join('')+'</div></section>'
+ const links=row.r?'<b>'+t('必要素材をたどる','Trace inputs')+'</b><div class="flex">'+row.r.inputs.map(i=>btn('↳ '+esc(names(i.id))+' × '+num(i.quantity*row.b),'row'+rows.findIndex(x=>x.id===i.id))).join('')+'</div>':''
  const methods='<section><h3>'+t('③ 製法を比較','③ Compare recipes')+'　'+esc(names(focus))+' × '+num(row.amount)+'</h3>'+
  '<div class="flex">'+['all','standard','alchemy'].map((k,i)=>btn([t('すべて','All'),t('通常','Standard'),t('錬金釜','Cauldron')][i],k,k===filter)).join('')+(focus===target?'':btn(t('別途用意','Supply separately'),'supply',choices.get(focus)===null))+'</div>'+
- (body?table([t('設備・材料／回','Machine · inputs/batch'),t('秒／回','s/batch'),t('生成量','Yield'),t('1台の毎分量','Units/min each'),t('台数','Units'),''],body):'<p>'+t('該当する製法はありません。','No matching recipes.')+'</p>')+
+ links+paths+(paths&&!body?'':body?table([t('設備・材料／回','Machine · inputs/batch'),t('秒／回','s/batch'),t('生成量','Yield'),t('1台の毎分量','Units/min each'),t('台数','Units'),''],body):'<p>'+t('該当する製法はありません。','No matching recipes.')+'</p>')+
  (visible.length>6?'<div class="flex">'+btn('‹','prev')+(page+1)+' / '+Math.ceil(visible.length/6)+btn('›','next')+'</div>':'')+
  '<small>'+t('候補の小計はその製法を選んだ場合の計画全体。熱量参考値は単位未確認のため小計に含めません。錬金釜の配合検索は植物とその派生素材が対象です。','Subtotals cover the plan with each candidate. Heat reference units unverified, excluded from totals. Cauldron search covers plants and their derivatives.')+'</small>'+
  (row.r?'<section><b>'+esc(machine(row.r))+' × '+num(row.count)+'</b>　'+num(row.b)+t('回処理 ／ 余り ',' batches · surplus ')+num(row.extra)+'<p>'+inputText(row.r,row.b)+'</p>'+
@@ -182,7 +218,7 @@ function render(){
  const list=Array.from(plan.devices,([k,v])=>esc(k)+' × '+num(v)).join('　／　')
  const raw=rows.filter(x=>!x.r&&!pending(x)).map(x=>esc(names(x.id))+' × '+num(x.amount)).join('　／　')
  const next=rows.find(x=>pending(x)&&x.id!==focus)
- root.innerHTML=quick?style+controls+calculator(visible):style+controls+'<section><div class="flex"><b>'+t('設備小計 ','Machines ')+num(plan.total)+t(' 台　未選択 ',' · pending ')+plan.pending+t(' 工程　台数未確定 ',' · unknown ')+plan.unknown+'</b>'+(next?btn(t('次の未選択工程へ →','Next open step →'),'row'+rows.indexOf(next)):'')+'</div></section>'+
+ root.innerHTML=quick?style+controls+calculator(visible,paths):style+controls+'<section><div class="flex"><b>'+t('設備小計 ','Machines ')+num(plan.total)+t(' 台　未選択 ',' · pending ')+plan.pending+t(' 工程　台数未確定 ',' · unknown ')+plan.unknown+'</b>'+(next?btn(t('次の未選択工程へ →','Next open step →'),'row'+rows.indexOf(next)):'')+'</div></section>'+
  '<div class="grid">'+steps+methods+'</div><section><h3>'+t('④ 建設前の集計','④ Build summary')+'</h3><b>'+t('必要設備','Machines')+'</b><p>'+(list||'—')+'</p><b>'+t('別途用意する素材','External inputs')+'</b><p>'+(raw||'—')+'</p>'+
  resources(rows,pending)+
  table([t('工程','Product'),t('必要量','Demand'),t('実行回数','Batches'),t('設備','Machine'),t('台数','Count')],rows.map(x=>'<tr><td>'+esc(names(x.id))+'</td><td>'+num(x.amount)+'</td><td>'+num(x.b)+'</td><td>'+(x.r?esc(machine(x.r)):pending(x)?t('未選択','Pending'):t('別途用意','External'))+'</td><td>'+num(x.count)+'</td></tr>').join(''))+
@@ -197,6 +233,11 @@ function render(){
   if(a==='design'&&quick){
    ;({target,focus,choices,qty,mins,mode,level,page,filter}=previous)
    quick=false;previous=null
+  }
+  if(a.startsWith('route')){
+   const result=routes.find(v=>v.index===+a.slice(5)).result
+   choices=result.picks;quick=false;previous=null;page=0
+   filter='all'
   }
   if(a.startsWith('row')){focus=rows[+a.slice(3)].id;page=0;filter='all'}
   if(a.startsWith('pick')){choices.set(focus,opts[+a.slice(4)]);quick=false}
