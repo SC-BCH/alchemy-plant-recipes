@@ -1457,6 +1457,19 @@ $('stocks').oninput=calc
 $('items').onclick=e=>{if(tab===3)return;let t=e.target.closest('tr');if(t){selected=visible[t.dataset.i];tab===4?buyDetail():detail()}}
 $('items').onkeydown=e=>{if(e.key==='Enter')e.target.click()}
 Array.from($('tabs').children).forEach((x,i)=>x.onclick=()=>{tab=i<4?0:i-3;if(!tab){$('scope').value=['period','mats','cat','ing'][i];$('category').value=''}selected='';$('query').value='';render()})
+window.exportProductGroup=k=>{
+ const i=groups.findIndex(g=>g.includes(k))
+ return relic.includes(k)?9:liquid.includes(k)?8:/^Catalyst[0-9]+$/i.test(k)?7:/Ingot(?:_Alt)?$/i.test(k)?6:/Seed$/i.test(k)?5:i>=0&&i<4?i:4
+}
+window.exportLedgers=take=>{
+ const state=[tab,selected,$('scope').value,$('category').value,$('query').value]
+ const scroll=$('items').closest('.scroll'),top=scroll.scrollTop
+ try{for(const i of [0,1,2,3,4,5,7]){$('tabs').children[i].click();take()}}
+ finally{
+  ;[tab,selected,$('scope').value,$('category').value,$('query').value]=state
+  render();scroll.scrollTop=top
+ }
+}
 $('fluidmode').onchange=$('category').onchange=$('scope').onchange=$('query').oninput=$('day').onchange=$('period').onchange=render
 $('last').onclick=()=>{$('day').value=rows.length;render()}
 $('csv').onclick=()=>{if(tab===3)return saveFinance();let out
@@ -2513,7 +2526,8 @@ const go=v=>{view=v;el('q').value='';el('f').selectedIndex=0;draw()}
 back.onclick=()=>go(3)
 optsButton.onclick=()=>{periodOpen=!periodOpen;draw()}
 toolsButton.id='toggleConnections';toolsButton.onclick=()=>{hub.classList.toggle('quietHub');draw()}
-const groupRules=[[/Nursery|Tree/,'栽培','Growing'],[/Cauldron/,'錬金','Alchemy'],[/Processor|Grinder|Shaper|Assembler|Refiner|Shrink|Workbench|TableSaw/,'加工・組立','Processing'],[/Blender|Alembic|Extractor|BrewBarrel/,'液体・混合','Liquids & mixing'],[/Steam|Stove|Kiln|Athanor|Crucible/,'熱源・炉','Heat & furnaces'],[/Container|JunkBarrel/,'保管・仮置き','Storage'],[/Hopper|Cannon|Filter|Splitter|Merger|catapult|BounceShroom|Pipe/,'搬送・分岐','Transport'],[/Track|Elevator|Lift/,'軌道・昇降','Rail & lifts'],[/Portal|Flask_Output/,'ポータル','Portals'],[/Stand|Checkout|ShopEntrance/,'販売','Sales'],[/Altar/,'祭壇','Altars'],[/.*/,'装飾・その他','Other']]
+const groupRules=[[/Nursery|Tree/,'栽培','Growing'],[/Cauldron/,'錬金','Alchemy'],[/Processor|Grinder|Shaper|Assembler|Refiner|Shrink|Workbench|TableSaw|StoneCrusher/,'加工・組立','Processing'],[/Blender|Alembic|Extractor|BrewBarrel/,'液体・混合','Liquids & mixing'],[/Steam|Stove|Kiln|Athanor|Crucible/,'熱源・炉','Heat & furnaces'],[/Container|JunkBarrel/,'保管・仮置き','Storage'],[/Hopper|Cannon|Filter|Splitter|Merger|catapult|BounceShroom|Pipe/,'搬送・分岐','Transport'],[/Track|Elevator|Lift/,'軌道・昇降','Rail & lifts'],[/Portal|Flask_Output/,'ポータル','Portals'],[/Stand|Checkout|ShopEntrance/,'販売','Sales'],[/Altar/,'祭壇','Altars'],[/.*/,'装飾・その他','Other']]
+window.exportGroups=groupRules
 function dashboard(p){
 let w=words,home=view===3,fmt=n=>Number.isFinite(n)?n.toLocaleString():'—'
 tabs.style.display='none';back.hidden=home;back.textContent=w('‹ 工場概要','‹ Overview')
@@ -2632,4 +2646,4 @@ dashboard(p)
 }
 for(let key of ['g','p','q','f'])el(key).oninput=draw
 const notice=document.createElement('p');box.prepend(notice);window.liveNotice=s=>{notice.textContent=s;if(sets.length){wrap.hidden=true;hub.classList.remove('quietHub')}};window.receiveLive=g=>{notice.textContent='';if(sets[0]?.live)sets.shift();sets.unshift(g);el('g').replaceChildren();el('p').replaceChildren();periodOpen=false;go(3);hub.classList.toggle('quietHub',!['blocked','reselect'].includes(watchState))};draw();let lang=en;setInterval(()=>{if(lang!==en){lang=en;draw()}},500)
-})()</script><script defer src=html2canvas.min.js></script><script defer src="export.js?v=png44"></script><script defer src="data.js"></script><script defer src="engine.js"></script><script defer src="machines.js"></script><script defer src="planner.js?v=capacity72"></script></html>
+})()</script><script defer src=html2canvas.min.js></script><script defer src="export.js?v=categories73"></script><script defer src="data.js"></script><script defer src="engine.js"></script><script defer src="machines.js"></script><script defer src="planner.js?v=capacity72"></script></html>
