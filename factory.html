@@ -54,7 +54,7 @@ body .body>*{min-width:0}
 <div style="margin:10px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:140px"><b class="japan">ゲーム本体</b><b class="english">Game saves</b><br><code style="overflow-wrap:anywhere;user-select:all">%LOCALAPPDATA%\AlchemyFactory\Saved\SaveGames</code></div><button type="button" class="copySavePath"><span class="japan">コピー</span><span class="english">Copy</span></button></div><div style="margin:10px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:140px"><b class="japan">自動同期 3.2</b><b class="english">Watcher 3.2</b><br><code style="overflow-wrap:anywhere;user-select:all">%USERPROFILE%\BCH-Live</code></div><button type="button" class="copySavePath"><span class="japan">コピー</span><span class="english">Copy</span></button></div><div style="margin:10px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:140px"><b class="japan">旧同期コピー</b><b class="english">Legacy copy</b><br><code style="overflow-wrap:anywhere;user-select:all">%USERPROFILE%\BCH-Analysis\BCH-Live</code></div><button type="button" class="copySavePath"><span class="japan">コピー</span><span class="english">Copy</span></button></div>
 <button id="pickSaves" type="button"><span class="japan">親フォルダから工場を探す</span><span class="english">Find saves in a folder</span></button>
 <small class="japan">選んだ場所とその直下だけを調べます。工場を押すと自動読み込みを開始します。スマホでは端末にコピーした .sav を手動で開いてください。</small><small class="english">Checks the chosen folder and its immediate subfolders. Select a result to start watching. On mobile, open a local .sav manually.</small>
-<div id="saveFeedback" role="status"></div><div id="saveChoices"></div></details><div id=artInfo><button id=artButton><span class=japan>ゲーム画像を読み込む</span><span class=english>Load game icons</span></button> <small id=artState></small><input hidden type=file multiple id=artPick accept=".ucas,.utoc"><small><span class=japan>　同期ツール v3.2 で画像も自動更新</span><span class=english> · Watcher 3.2 syncs icons automatically</span></small><details><summary><span class=japan>手動での画像の読み込み方</span><span class=english>Icon setup</span></summary><span class=japan>Steam の「ローカルファイルを閲覧」から下のフォルダへ。ボタンを押し、Ctrlで2ファイルを同時に選択。画像はこのブラウザ内に保存されます。</span><span class=english>Browse local files in Steam. Click Load game icons and Ctrl-select both files in the following folder. Images are cached locally.</span><br><code>AlchemyFactory / Content / Paks / AlchemyFactory-Windows.utoc + AlchemyFactory-Windows.ucas</code></details></div></details><div id=status>端末内で解析します。Drive保存時は集計のみ送信します。</div>
+<div id="saveFeedback" role="status"></div><div id="saveChoices"></div></details><div id=artInfo><button id=artButton><span class=japan>ゲーム画像を読み込む</span><span class=english>Load game icons</span></button> <small id=artState></small><input hidden type=file multiple id=artPick accept=".ucas,.utoc"><small><span class=japan>　同期ツール v3.2 で画像も自動更新</span><span class=english> · Watcher 3.2 syncs icons automatically</span></small><details><summary><span class=japan>手動での画像の読み込み方</span><span class=english>Icon setup</span></summary><span class=japan>Steam の「ローカルファイルを閲覧」から下のフォルダへ。ボタンを押し、Ctrlで2ファイルを同時に選択。画像はこのブラウザ内に保存されます。</span><span class=english>Browse local files in Steam. Click Load game icons and Ctrl-select both files in the following folder. Images are cached locally.</span><br><code>AlchemyFactory / Content / Paks / AlchemyFactory-Windows.utoc + AlchemyFactory-Windows.ucas</code></details></div></details><div id=status>セーブデータは端末内で解析します。</div>
 <div id=drop><div id=gallery></div><h2>ここに .sav ファイルをドロップ</h2>販売用アイテム　／　液体の生産・消費　／　聖遺物<p class=hint>Windows のエクスプローラーのアドレス欄に下の場所を貼り付け、対象のセーブを選択してください。</p><code style="overflow-wrap:anywhere">%LOCALAPPDATA%\AlchemyFactory\Saved\SaveGames</code><p class=hint>従来の BCH-1668.csv も読み込めます（11品目のみ）。</p></div>
 <main hidden id=main>
 <style>body #tabs{display:grid;grid-template-columns:repeat(8,minmax(0,1fr))}body #tabs button{min-width:0;white-space:normal}@media(max-width:760px){body #tabs{grid-template-columns:repeat(4,minmax(0,1fr))}}</style><style>
@@ -888,7 +888,9 @@ function profile(s){
  skills.push([name,u(i+34)]);i+=51
  }
  let exp=new DataView(Uint8Array.from(s.slice(find('CurrentExp')+39,find('CurrentExp')+47),c=>c.charCodeAt(0)).buffer).getFloat64(0,true)
- return {mode:sandboxFlag(s),lore:u(find('LoreLevel')+35),player:u(find('PlayerLevel')+37),exp,keys,skills}
+ const pointIndex=s.indexOf('UnallocatedPoints\0')
+ const free=pointIndex>=0&&s.startsWith('IntProperty\0',pointIndex+22)&&pointIndex+47<=s.length?u(pointIndex+43):null
+ return {free:free>=0?free:null,mode:sandboxFlag(s),lore:u(find('LoreLevel')+35),player:u(find('PlayerLevel')+37),exp,keys,skills}
  }catch{return null}
 }
 class LocalBytes extends Uint8Array{
@@ -911,7 +913,7 @@ let belt=Object.fromEntries(Object.entries(cargo).map(([k,v])=>[k,Object.values(
 
 let day=daily.rows.length;let by={},ranks=readSkillRanks(daily.stats),lv=ranks?.[0]?.[2]??null
 for(let [,type,item] of r){if(!item)continue;let id=item.replace(/_Alt$/,''),machine=type.replace(/_Sym$/,'');by[id]??={};by[id][machine]=(by[id][machine]||0)+1}
-let infra={ranks,types:Object.fromEntries(Object.entries(Object.groupBy(r,v=>v[1])).map(([k,v])=>[k,v.length])),boiler:r.filter(v=>v[1]==='SteamBoiler').length,heater:r.filter(v=>v[1]==='SteamHeater').length,nursery:r.filter(v=>v[1]==='AutoNursery').length,read:0,withItem:0,fert:0,box:0,other:0,belt:belt.PanaceaElixir||0}
+let infra={ranks,freePoints:daily.stats?.free??null,types:Object.fromEntries(Object.entries(Object.groupBy(r,v=>v[1])).map(([k,v])=>[k,v.length])),boiler:r.filter(v=>v[1]==='SteamBoiler').length,heater:r.filter(v=>v[1]==='SteamHeater').length,nursery:r.filter(v=>v[1]==='AutoNursery').length,read:0,withItem:0,fert:0,box:0,other:0,belt:belt.PanaceaElixir||0}
 for(let [,k,box,v] of arr){let qty=v.filter(z=>z[0]==='PanaceaElixir').reduce((s,z)=>s+z[1],0)
 if(k==='AutoNursery'){infra.read++;if(qty>0)infra.withItem++;infra.fert+=qty}else if(box)infra.box+=qty;else infra.other+=qty}
 log(day,infra.read,infra.fert)
@@ -1157,7 +1159,7 @@ const dict=Object.fromEntries(`生産台帳|BCH Production Ledger
 停止・設定解除|Stop & forget
 工場のフォルダを指定すると約10秒ごとに更新を確認します|Select a factory folder to check for updates every 10 seconds.
 SaveGames 内の .sav が並ぶフォルダを選択。手動でファイルを開くと自動更新を解除します。|Choose the folder containing .sav files. Opening a file manually stops automatic updates.
-端末内で解析します。Drive保存時は集計のみ送信します。|Processed on this device. Only summaries are sent when saving to Drive.
+セーブデータは端末内で解析します。|Save files are processed on this device.
 ここに .sav ファイルをドロップ|Drop an Alchemy Factory .sav here
 販売用アイテム　／　液体の生産・消費　／　聖遺物|Shop · Liquids · Relics · Finances
 Windows のエクスプローラーのアドレス欄に下の場所を貼り付け、対象のセーブを選択してください。|Paste this path into Windows File Explorer and select a save.
@@ -2474,6 +2476,7 @@ setInterval(update,750);update()
 
 // Drive preview. No remote scripts or requests until Connect.
 ;(()=>{
+const drivePreview=new URLSearchParams(location.search).get('drive')==='1'
 const clientId='1091569572610-jdtgt1paldq3d1bg7rvi4bmisun4om06.apps.googleusercontent.com', scope='https://www.googleapis.com/auth/drive.appdata'
 const api='https://www.googleapis.com/drive/v3/files', upload='https://www.googleapis.com/upload/drive/v3/files'
 const fileName='BCH-ledger-v1.gz', limit=4900000
@@ -2528,6 +2531,7 @@ async function unpack(blob){
 }
 function disconnect(){token='';until=0;msg.textContent=label('接続を終了しました','Disconnected');paint()}
 async function connect(){
+ if(!drivePreview)return
  if(!window.google?.accounts?.oauth2){
  await new Promise((ok,no)=>{const el=document.createElement('script');el.src='https://accounts.google.com/gsi/client';el.onload=ok;el.onerror=()=>no(Error(label('Google認証を読み込めません。通信や拡張機能を確認してください','Google sign-in script blocked')));document.head.append(el)})
  msg.textContent=label('「Googleでログイン」を押してください','Choose Sign in with Google');return
@@ -2579,19 +2583,20 @@ async function act(fn){
 function paint(){
  panel.replaceChildren()
  const h=document.createElement('strong')
- h.textContent='Google Drive · '+label('テスト版','Beta')+(token?label('　接続済み',' · Connected'):'')
+ h.textContent=drivePreview?'Google Drive · ' +label('テスト版','Beta')+(token?label('　接続済み',' · Connected'):''):label('集計ファイル','Summary files')
  panel.append(h,document.createElement('br'))
  const tip=document.createElement('small')
  tip.style.cssText='display:block;color:#54371e;font-size:13px'
  tip.textContent=label('PCで保存 → スマホで同じアカウントから読込。手動転送・テストユーザー限定。SAVと画像は送信しません。','Save on PC, then read on mobile with the same account. Manual transfer for testers. No save files or images sent.')
+ if(!drivePreview)tip.textContent=label('ログイン不要。集計をファイルに保存し、別の端末でも開けます。SAVとゲーム画像は含みません。','No sign-in required. Save a summary file to open on another device. Save files and game images are excluded.')
  panel.append(tip)
  const add=(ja,en,fn,disable=false)=>{
  const b=document.createElement('button');b.type='button';b.textContent=label(ja,en);b.style.cssText='margin:4px;padding:8px;min-height:42px;white-space:normal'
  b.disabled=disable||locked;b.onclick=()=>act(fn);panel.append(b)}
- if(clientId){
+ if(drivePreview&&clientId){
  if(!token)add(window.google?.accounts?.oauth2?label('Googleでログイン','Sign in with Google'):'接続',window.google?.accounts?.oauth2?'Sign in with Google':'Connect',connect)
  else{add('Driveから読む','Read Drive',pull);add('Driveに保存','Save to Drive',send);add('切断','Disconnect',disconnect)}
- }else panel.append(label('Google認証未設定。ファイルで受け渡しできます。','OAuth not configured. Use file transfer.'),document.createElement('br'))
+ }else if(drivePreview)panel.append(label('Google認証未設定。ファイルで受け渡しできます。','OAuth not configured. Use file transfer.'),document.createElement('br'))
  add('集計を保存','Export',async()=>{const b=await pack(),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=fileName;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);msg.textContent=Math.ceil(b.size/1024)+' KB'})
  add('集計を開く','Import',()=>{const f=document.createElement('input');f.type='file';f.onchange=()=>{if(f.files[0])act(()=>unpack(f.files[0]))};f.click()})
  panel.append(msg)
@@ -2658,14 +2663,17 @@ if(p.to-p.from>=2&&down.length){let sorted=down.slice().sort((a,b)=>(a[2]-a[1])-
 add('div',w('自動苗床の万能薬　','Nurseries with Panacea · ')+fmt(b.withItem)+' / '+fmt(b.read)+w(' 基で確認',' checked')+(b.nursery>b.read?w('（一部未読）',' (partial)'):''),note)
 if(b.ranks?.length===9){
  const box=add('details','');box.id='savSkills'
- add('summary',w('スキル一覧（推定）','Skills (estimated)')+' · '+p.to+w('日目までのSAV',' d save'),box)
+ const free=b.freePoints
+ const level=Number.isInteger(free)&&free>=0&&b.ranks.every(r=>Number.isInteger(r?.[2]))?b.ranks.reduce((sum,r)=>sum+r[2],free):null
+ add('summary',(level===null?'':w('推定Lv.','Est. Lv.')+level+' · ')+w('スキル一覧（推定）','Skills (estimated)')+' · '+p.to+w('日目までのSAV',' d save'),box)
+ if(level!==null)add('p',w('割り当て済み ','Allocated ')+(level-free)+w(' ＋ 未割り当て ',' + Unallocated ')+free+w(' ＝ 推定Lv.',' = Est. Lv.')+level,box)
  const grid=add('div','',box)
  grid.style.cssText='display:grid;grid-template-columns:1fr repeat(3,auto);gap:5px 12px;font-size:13px;padding:8px 0'
- for(const h of [w('スキル','Skill'),w('通常','Base'),w('追加','Extra'),w('推定Lv','Est. Lv')])add('b',h,grid)
+ for(const h of [w('スキル','Skill'),w('推定Lv','Est. Lv'),w('通常','Base'),w('追加','Extra')])add('b',h,grid)
  const labels=w(['工場効率','コンベア','投擲効率','錬金術','燃料効率','肥料効率','価格交渉','祭壇効率','クエスト'],['Factory efficiency','Conveyor','Throwing','Alchemy','Fuel efficiency','Fertilizer efficiency','Bargaining','Altar efficiency','Quests'])
- b.ranks.forEach((v,i)=>{
+ ;[1,2,0,3,4,5,6,8,7].forEach(i=>{const v=b.ranks[i]
   add('span',labels[i],grid)
-  for(let j=0;j<3;j++)add(j===2?'b':'span',v?String(v[j]):'—',grid).style.textAlign='right'
+  for(const j of [2,0,1])add(j===2?'b':'span',v&&v[j]!=null?(j===2?'Lv.':'')+v[j]:'—',grid).style.textAlign='right'
  })
  add('small',w('比較終了側のSAV。名称は仮訳。通常解放数＋追加数で推定。0は取得記録なし、—は判定不可。生産計画で使える補正は工場効率のみです。','End save. Provisional names. Base unlocks + extra ranks. 0 means no unlock recorded, — unknown. Only factory efficiency is modeled.'),box)
 }
