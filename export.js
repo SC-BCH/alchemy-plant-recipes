@@ -89,6 +89,76 @@ function groups(eq,all){
  return sets
 }
 let url,job=0
+async function wideList(eq){
+ const nodes=[...document.querySelectorAll(eq?'#machineList details>summary':'#items tr')]
+ if(!nodes.length)throw Error(t('表示する項目がありません','No matching rows'))
+ const text=node=>{const a=node.cloneNode(true);a.querySelectorAll('[data-art],svg,small,strong,br').forEach(e=>e.remove());return a.textContent.trim()}
+ const head=eq?[t('名称','Name'),t('台数','Units')]:[...document.querySelectorAll('#head th')].map(h=>h.textContent.replace(/[▼▲↕↑↓]/g,'').trim())
+ const rows=nodes.map(n=>{
+ const cells=eq?[n,n.querySelector('strong')]:[...n.cells]
+ const vals=cells.map((c,i)=>i?c.textContent.trim():text(c))
+ if(eq)vals[1]=vals[1].replace(/件$/,'基')
+ return {vals,zero:eq&&n.parentNode.classList.contains('absent'),art:n.querySelector('img,svg'),bars:cells.map(c=>[parseFloat(c.style.getPropertyValue('--pct')),c.style.getPropertyValue('--bar')])}
+ })
+ const title=eq?$('#machineMode').selectedOptions[0].textContent:[$('#metricView [aria-pressed=true]')?.textContent,$('#tabs .on')?.textContent,$('#period').selectedOptions[0]?.textContent].filter(Boolean).join('   /   ')
+ const note=!eq&&$('#metricView [data-view=eff][aria-pressed=true]')?t('達成率＝実績÷理論生産量　需要や在庫によって変動します','Actual / capacity · varies with demand and stock'):''
+ await Promise.all(rows.map(async r=>{
+ try{
+ const a=r.art;if(!a)return
+ const im=new Image()
+ im.src=a.tagName==='IMG'?a.src:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(a))
+ await im.decode();r.img=im
+ }catch{}
+ }))
+ const canvas=document.createElement('canvas');canvas.width=1920;canvas.height=1080
+ const c=canvas.getContext('2d'),ink='#203750',blue='#305476',paper='#f8e9ca'
+ const font=(size,b=false)=>c.font=(b?'bold ':'')+size+'px "Yu Gothic UI","Meiryo",sans-serif'
+ const rect=(x,y,w,h,color,r=0)=>{c.fillStyle=color;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()}
+ const draw=(v,x,y,w,color,right=false)=>{c.fillStyle=color;c.textAlign=right?'right':'left';c.fillText(v,x,y,w)}
+ c.textBaseline='middle'
+ rect(0,0,1920,1080,'#503622');rect(5,5,1910,1070,'#d8ad70',12);rect(9,9,1902,1062,'#ecd2a6',10)
+ rect(24,22,1872,72,ink,9)
+ font(25,true);draw('BCH / Alchemy Factory',46,58,295,'#ffdb85')
+ font(29,true);draw(title,364,57,1140,paper)
+ font(25,true);draw(rows.length+(eq?t(' 種類',' types'):t(' 品目',' items')),1870,58,290,paper,true)
+ const room=note?864:908,N=rows.length
+ font(20,true)
+ const widths=head.map((h,i)=>Math.max(...[h,...rows.map(r=>r.vals[i])].map(v=>c.measureText(v).width))+16)
+ let best
+ for(let cols=1;cols<=Math.min(N,eq?6:4);cols++){
+ const count=Math.ceil(N/cols),w=(1872-14*(cols-1))/cols,h=Math.min(eq?82:92,room/count)
+ const size=Math.min(32,h*.62,20*w/(widths.reduce((a,b)=>a+b,0)+50))
+ const score=size*Math.pow(N/(cols*count),.25)+Math.min(h,48)*.05
+ if(!best||score>best.score)best={cols,count,w,h,score}
+ }
+ const {cols,count,w,h}=best,icon=Math.min(54,h*.85,w*.14)
+ const nameW=Math.min(w*(eq?.72:.48),Math.max(w*(eq?.58:.25),widths[0]+icon+12))
+ const sum=widths.slice(1).reduce((a,b)=>a+b,0)
+ const sizes=widths.map((v,i)=>i?(w-nameW)*v/sum:nameW)
+ for(let j=0;j<cols;j++){
+ const x=24+j*(w+14),start=j*count
+ if(start>=N)break
+ rect(x,106,w,39,blue,5)
+ let left=x
+ head.forEach((v,i)=>{font(Math.min(21,w/15),true);draw(v,i?left+sizes[i]-8:left+12,125,sizes[i]-14,paper,i>0);left+=sizes[i]})
+ rows.slice(start,start+count).forEach((r,b)=>{
+ const y=146+b*h,mid=y+h/2
+ rect(x,y,w,h-1,b%2?'#efdab6':paper,3)
+ if(r.img)c.drawImage(r.img,x+6,mid-icon/2,icon,icon)
+ else rect(x+8,mid-4,8,8,'#b98b4d',4)
+ let l=x
+ r.vals.forEach((v,i)=>{
+ const [p,color]=r.bars[i],pad=i?7:icon+10
+ font(Math.min(eq?25:28,h*.65,w/(eq?15:26)),i===0)
+ draw(v,i?l+sizes[i]-7:l+pad,mid,sizes[i]-pad-6,r.zero?'#875637':eq&&i?blue:ink,i>0)
+ if(p>0&&color)rect(l+4,y+h-4,(sizes[i]-8)*p/100,3,color)
+ l+=sizes[i]
+ })
+ })
+ }
+ if(note){font(20);draw(note,30,1036,1850,ink)}
+ return new Promise(ok=>canvas.toBlob(ok,'image/png'))
+}
 function clear(){
  for(const img of box.querySelectorAll("img"))URL.revokeObjectURL(img.src)
  if(url)URL.revokeObjectURL(url)
@@ -191,6 +261,28 @@ button.onclick=()=>{
    finally{controls.forEach(c=>c.disabled=false)}
   }
   for(const c of [full,post,detail])c.addEventListener('click',()=>{batch.disabled=true;const timer=setInterval(()=>{if(!full.disabled){batch.disabled=false;clearInterval(timer)}},150)})
+ }
+ if(factory&&['','#ledger','#equipment'].includes(location.hash)&&!$('#tabs').children[6].classList.contains('on')||factory&&location.hash==='#equipment'){
+ const wide=document.createElement('button')
+ wide.textContent=t('横長一覧保存','Landscape list')+' (1920×1080)'
+ close.before(wide)
+ wide.onclick=async()=>{
+ if(full.disabled)return
+ const id=++job,eq=location.hash==='#equipment',name=pngName(exportSection(eq),'1920x1080')
+ clear();preview.replaceChildren();link.style.display='none'
+ const controls=[...box.querySelectorAll('button,select')].filter(b=>b!==close&&!b.disabled)
+ controls.forEach(b=>b.disabled=true)
+ status.textContent=t('作成中…','Rendering…')
+ try{
+ const blob=await wideList(eq)
+ if(id!==job)return
+ const im=new Image();link.href=url=im.src=URL.createObjectURL(blob)
+ im.style.width='100%';preview.append(im)
+ link.download=name;link.onclick=null;link.textContent=t('PNGを保存','Save PNG');link.style.display='inline-block'
+ status.textContent=t('表示中の一覧を1枚にまとめました。','Current list on one image.')+' 1920×1080'
+ }catch(err){status.textContent=err.message}
+ finally{controls.forEach(b=>b.disabled=false)}
+ }
  }
  box.showModal()
  full.onclick=()=>render('full')
