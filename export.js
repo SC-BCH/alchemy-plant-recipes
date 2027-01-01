@@ -82,7 +82,7 @@ function groups(eq,all){
    capture(rule[en()?2:1],items.filter(r=>window.exportGroups.findIndex(([re])=>re.test(r.dataset.key))===i),$('#equipment'),true)
   }
  }else{
-  const take=()=>capture($('#tabs .on').textContent+($('#metricView [data-view=eff][aria-pressed=true]')&&!$('#metricView').hidden?t(' · 生産効率（現設備で推定）',' · Efficiency (current units, est.)'):''),[...document.querySelectorAll('#items tr')],$('main'),false)
+  const take=()=>capture($('#tabs .on').textContent+($('#metricView [data-view=eff][aria-pressed=true]')&&!$('#metricView').hidden?t(' · 生産効率　達成率＝実績÷理論値（需要・在庫で変動）',' · Efficiency · Actual / capacity (varies with demand and stock)'):''),[...document.querySelectorAll('#items tr')],$('main'),false)
   if(all)window.exportLedgers(take)
   else take()
  }
@@ -251,7 +251,7 @@ button.onclick=()=>{
  const table=node.querySelector('.scroll'),cards=node.querySelector('#cards')
  const rows=all('#items tr'),period=node.querySelector('#period').selectedOptions[0].text
  h.textContent+='    ·    '+node.querySelector('#tabs .on').textContent+'    /    '+period
- if(!node.querySelector('#metricView').hidden&&node.querySelector('[data-view=eff][aria-pressed=true]'))h.textContent+=t(' · 生産効率（現設備で推定）',' · Efficiency (current units, est.)')
+ if(!node.querySelector('#metricView').hidden&&node.querySelector('[data-view=eff][aria-pressed=true]'))h.textContent+=t(' · 生産効率　達成率＝実績÷理論値（需要・在庫で変動）',' · Efficiency · Actual / capacity (varies with demand and stock)')
  for(const b of all('#head button'))b.replaceWith(b.textContent)
  if(single){
  const selected=node.querySelector('#items tr.sel')

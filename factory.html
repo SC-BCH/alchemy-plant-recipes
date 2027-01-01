@@ -1,5 +1,6 @@
 <!doctype html><html lang=ja><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://accounts.google.com/gsi/client; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; img-src data: blob:; frame-src https://accounts.google.com/gsi/; connect-src https://accounts.google.com/gsi/ https://www.googleapis.com/drive/v3/ https://www.googleapis.com/upload/drive/v3/; base-uri 'none'; object-src 'none'"><title>BCH | Alchemy Factory 生産台帳</title>
 <style>
+#materialCapacity>div>:nth-child(3n+1){text-align:left}
 *{box-sizing:border-box}body{margin:auto;max-width:1340px;padding:30px 4%;background:#101a20;color:#e5eee9;font:15px/1.65 system-ui,"Yu Gothic UI",sans-serif}header,nav,.row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}small,footer,#status,.hint{color:#a5bbb9;font-size:13px}b{color:#edc684;letter-spacing:.13em}h1{margin:3px 0 12px;font-size:26px}h2{font-size:18px}button,input,select,.btn{font:inherit;color:inherit;padding:7px 12px;background:#21353d;border:1px solid #39525a;border-radius:8px;cursor:pointer}button:hover,.btn:hover,tr:hover,button.on,tr.sel{background:#2c4d50}.btn{background:#8ae1c4;color:#10252a;font-weight:bold;padding:12px 24px}nav{justify-content:start;margin:20px 0}button.on{border-color:#8ae1c4;color:#a3f6d9}input{width:126px;cursor:text}#query{width:175px}.cards,.body{display:grid;gap:15px;margin:20px 0;grid-template-columns:repeat(3,1fr)}.body{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:start}section,.card,#drop{border:1px solid #32484e;border-radius:14px;background:#182931;padding:18px}.card strong{display:block;font-size:clamp(18px,2.6vw,30px);font-variant-numeric:tabular-nums}#drop{margin:35px 0;padding:55px 18px;text-align:center;border:2px dashed #4c827d;background:radial-gradient(ellipse at top,#234441,#14242c)}#gallery{display:flex;justify-content:center;gap:9px}#gallery svg{width:min(10vw,65px);height:auto}.scroll{padding:0;overflow:auto;max-height:590px}table{border-collapse:collapse;width:100%;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}th,td{padding:10px;text-align:right;border-bottom:1px solid #30434a}th{position:sticky;top:0;background:#223740;color:#afc7c9}td:first-child,th:first-child{text-align:left}td svg{vertical-align:middle;margin-right:8px}tbody tr{cursor:pointer}#chart{width:100%;display:block}#stocks label{display:inline-grid;margin:4px;font-size:13px}#result{color:#8ae1c4;font-weight:bold}footer{margin-top:25px}a{color:#99ddce}pre{white-space:pre-wrap}#status{overflow-wrap:anywhere}#pick{position:absolute;width:1px;opacity:0}.hint{margin:10px 0}hr{border:0;border-top:1px solid #345059;margin:18px 0} [hidden]{display:none!important}@media(max-width:890px){.body{grid-template-columns:1fr}.cards{gap:6px}.card{padding:9px;font-size:12px}.card strong{font-size:16px}body{padding:16px 3%}}
 .card strong{overflow-wrap:anywhere}#lang{margin-left:auto}#detail{min-width:0}td{font-size:13px}.art{vertical-align:middle;object-fit:contain;margin-right:7px}#gallery img{width:min(10vw,65px);height:auto}#artInfo{margin:10px 0;overflow-wrap:anywhere}html[lang=ja] .english,html[lang=en] .japan{display:none}</style>
 <style>html{min-height:100%;background:radial-gradient(ellipse at 50% 10%,#625061 0%,transparent 65%),repeating-linear-gradient(115deg,#11172110 0 2px,transparent 2px 7px),linear-gradient(135deg,#1f3045,#392b32 68%,#172538) fixed;color-scheme:light;--ink:#233345;--green:#30567b;--line:#b89b76;--paper:#e9d3af;--muted:#62513f;--gold:#895623}
@@ -1342,7 +1343,7 @@ function efficiency(k,m,types){
  if(count&&window.planLevel!=null){
   let rate=0
   for(const [id,n] of types){
-   const output=k==='MercuryP'?'Mercury':enNames[k]||k
+   const output=k==='WorldTreeCore'?'World Tree Core':k==='MercuryP'?'Mercury':enNames[k]||k
    const recipes=localRecipes.filter(r=>r.output===output&&!r.virtual&&r.machine.replaceAll(' ','')===(id==='AetherShaper'?'ArcaneShaper':id))
    if(recipes.length!==1||!recipes[0].seconds||!recipes[0].quantity){rate=0;break}
    rate+=n*recipes[0].quantity/recipes[0].seconds
@@ -1486,7 +1487,7 @@ $('metricNote').textContent=compare?((start>span?t('生産前期比　','Product
 if(noUsage)$('metricNote').textContent=t('消費量の有効な記録がありません。','No reliable consumption records. ')+(!compare&&!sortPrefs[ledgerKey()]?t('生産順で表示しています。','Sorted by production. '):'')+(compare?$('metricNote').textContent:'')
 
 
-if(eff)$('metricNote').textContent=t('推定値。選択期間の生産量を日数と読込時点の設備数で換算。期間中の増減は未反映。理論値は工場効率のみ補正。達成率は実績÷理論。未対応・欠測は —。','Estimates use current equipment counts throughout the period. Theory includes factory speed only. Ratio = actual / ideal. — unavailable.')
+if(eff)$('metricNote').textContent=t('達成率は理論生産量に対する実績の割合です。需要や在庫でも変動するため、低い値だけでは設備の異常や材料不足を判断できません。読込時の設備数と工場効率で全期間を推定。— は算出不可。','Attainment = actual output ÷ theoretical capacity. Demand and stock affect it. A low value alone cannot identify a fault or shortage. Estimates use current machine counts and factory efficiency throughout. — unavailable.')
 let peaks=[0,fluid?2:1].map(m=>Math.max(1,...visible.map(k=>total(k,m)||0)))
 if(!visible.includes(selected))selected=visible[0]
 Array.from($('tabs').children).forEach((b,i)=>b.classList.toggle('on',active===i))
@@ -1501,6 +1502,45 @@ $('items').innerHTML=visible.map((k,i)=>'<tr tabindex="0" data-i="'+i+'"><td>'+i
 
 
 detail()}
+function materialPanel(k){
+ const t=trSort, counts=equipmentRates(),types=counts.get(k),D=window.RECIPE_DATA
+ if(!types||!D||!window.MachinePlanner||!window.RecipeEngine)return ''
+ const out=id=>id==='WorldTreeCore'?'World Tree Core':enNames[id]||id
+ const cap=id=>{const a=efficiency(id,{prod:null},counts.get(id));return a.theory?a.count*a.theory:null}
+ const capacity=cap(k)
+ if(!capacity)return ''
+ const inputs=new Map()
+ for(const [machine,n] of types){
+ const recipes=D.recipes.filter(r=>!r.virtual&&r.output===out(k)&&r.machine.replaceAll(' ','')===(machine==='AetherShaper'?'ArcaneShaper':machine))
+ if(recipes.length!==1||!recipes[0].inputs.length)return ''
+ const r=recipes[0],rate=efficiency(k,{prod:null},new Map([[machine,n]])).theory
+ if(!rate||!r.quantity)return ''
+ for(const a of r.inputs){
+ if(!(a.quantity>0))return ''
+ inputs.set(a.id,(inputs.get(a.id)||0)+n*rate*a.quantity/r.quantity)
+ }
+ }
+ const num=v=>v==null?'—':v.toLocaleString(en?'en-US':'ja-JP',{maximumFractionDigits:2})
+ const lines=[...inputs].map(([name,need])=>{
+ const ids=[...counts.keys()].filter(id=>out(id)===name)
+ let supply=null
+ if(ids.length===1){
+ const id=ids[0]
+ let sumRate=0
+ for(const [kind,numUnits] of counts.get(id)){
+ const seconds=['Cauldron','AdvancedCauldron'].includes(kind)?MachinePlanner.cycleSeconds({machine:'Cauldron',output:name}):null
+ const per=seconds?1440*MachinePlanner.factorySpeed(window.planLevel)/seconds:efficiency(id,{prod:null},new Map([[kind,numUnits]])).theory
+ if(!per){sumRate=0;break}
+ sumRate+=numUnits*per
+ }
+ const observed=total(id,0)
+ if(sumRate>0&&!(observed>Math.ceil(sumRate*(end-start+1))+[...counts.get(id).values()].reduce((a,b)=>a+b,0)))supply=sumRate
+ }
+ const title=en?name:RecipeEngine.byId.get(name)?.name||name
+ return '<div style="overflow-wrap:anywhere">'+esc(title)+'</div><div>'+num(need)+'</div><div>'+num(supply)+'</div>'
+ }).join('')
+ return '<section id="materialCapacity" style="margin-top:12px;border-top:1px solid #bd9767;padding-top:10px;font-size:13px"><strong>'+t('材料の比較（1ゲーム日あたり）','Materials per game day')+'</strong><p style="margin:5px 0">'+t('理論生産量 ','Ideal output ')+num(capacity)+t(' 個を作る場合',' units')+'</p><div style="display:grid;grid-template-columns:minmax(0,1fr) auto auto;text-align:right;gap:4px 9px;font-variant-numeric:tabular-nums"><b>'+t('材料','Input')+'</b><b>'+t('必要量','Required')+'</b><b>'+t('推定能力','Capacity')+'</b>'+lines+'</div><p style="margin:8px 0 0">'+t('能力は読込時の設備と工場効率による推定です。錬金釜は生産計画と同じ推定時間を使用。他用途・在庫・搬送は未考慮。算出不可、または実績が推定を大きく超える場合は —。','Estimated from current machines and factory speed, using planner timings for cauldrons. Excludes other uses, stock and transport. — means unknown or actual output exceeds the estimate beyond rounding.')+'</p></section>'
+}
 function detail(){
 let k=selected,fluid=tab===1
 $('stocks').hidden=!fluid||!k
@@ -1515,6 +1555,7 @@ arr.forEach((v,i)=>{if(v==null)return;let x=arr.length===1?240:84+i*320/(arr.len
 svg+='<path fill="none" stroke="'+col+'" stroke-width="2" d="'+path+'"/>'}
 svg+='<text x="83" y="205" fill="#534633">'+start+'日</text><text x="410" y="205" text-anchor="end" fill="#534633">'+end+'日</text></svg>'
 $('detail').innerHTML='<div class=row>'+icon(k)+'<h2>'+esc(label(k))+'</h2><small>'+esc(k)+'</small></div><span style="color:#b33140">● 生産</span>　<b>● '+(fluid?'消費':'販売')+'</b>'+svg+'日平均生産　'+fmt(n?sum(a)/n:null)+'　<small>記録 '+n+' 日</small>'+(fluid?'':'<br>期間中の注文出荷　'+fmt(total(k,3)))
+if(isEfficiency())$('detail').insertAdjacentHTML('beforeend',materialPanel(k))
 active=sum(a)
 document.querySelectorAll('#stocks input').forEach((x,i)=>x.value=i<2?'':0);calc()}
 function calc(){let v=Array.from(document.querySelectorAll('#stocks input'),x=>x.valueAsNumber),z=active+v[0]-v[1]+v[2]-v[3];$('result').textContent=active==null?'生産記録なし':v.some(x=>!Number.isFinite(x)||x<0)?'期首と期末の在庫を入力してください':z<0?'在庫と入出庫を確認してください':'算出した期間消費量　'+fmt(z)}
@@ -2659,7 +2700,7 @@ get('capmode').onclick=()=>{only=!only;draw()}
 function renderCapacity(p,q){
 const w=words,fmt=n=>n==null?'—':n.toLocaleString(undefined,{maximumFractionDigits:1}),speed=p.lv==null?null:1+Math.min(12,p.lv)*.25+Math.max(p.lv-12,0)*.05
 get('caphead').textContent=w('設備能力と生産実績','Production capacity')
-get('capnote').textContent=w('推定工場効率 Lv.','Estimated efficiency Lv.')+(p.lv??'—')+'　'+(speed?fmt(speed*100)+'%':'—')+w('　1日＝24分 ／ 期間合計。達成率は実績÷理論値。',' · 24 min/day · period totals. Attainment = actual / theoretical.')
+get('capnote').textContent=w('推定工場効率 Lv.','Estimated efficiency Lv.')+(p.lv??'—')+'　'+(speed?fmt(speed*100)+'%':'—')+w('　1日＝24分 ／ 期間合計。達成率は実績÷理論値。需要や在庫でも変動します。',' · 24 min/day · period totals. Attainment = actual / theoretical. Demand and stock affect it.')
 get('capmode').textContent=only?w('全品目を表示','Show all'):w('聖遺物・触媒など','Key items')
 get('capwhy').textContent=w('計算条件と注意点','Method')
 get('capex').textContent=w('前後で台数と効率が一致し、全製法の時間・個数を照合できた場合に算出。台数×1,440秒×日数×速度×生成数÷加工秒数。停止時間を直接測定した値ではありません。100%超は補正や日境界などを要確認。増設は材料・搬送の制約を含みません。','Requires matching counts and efficiency, plus known recipes. Units × 1440s × days × speed × yield / seconds. Actual uptime unknown. Check bonuses and day boundaries above 100%. Simulation ignores supply limits.')
@@ -2712,4 +2753,4 @@ dashboard(p)
 }
 for(let key of ['g','p','q','f'])el(key).oninput=draw
 const notice=document.createElement('p');box.prepend(notice);window.liveNotice=s=>{notice.textContent=s;if(sets.length){wrap.hidden=true;hub.classList.remove('quietHub')}};window.receiveLive=g=>{notice.textContent='';if(sets[0]?.live)sets.shift();sets.unshift(g);el('g').replaceChildren();el('p').replaceChildren();periodOpen=false;go(3);hub.classList.toggle('quietHub',!['blocked','reselect'].includes(watchState))};draw();let lang=en;setInterval(()=>{if(lang!==en){lang=en;draw()}},500)
-})()</script><script defer src=html2canvas.min.js></script><script defer src="export.js?v=flow76"></script><script defer src="data.js"></script><script defer src="engine.js"></script><script defer src="machines.js"></script><script defer src="planner.js?v=plan75"></script></html>
+})()</script><script defer src=html2canvas.min.js></script><script defer src="export.js?v=capacity80"></script><script defer src="data.js"></script><script defer src="engine.js"></script><script defer src="machines.js"></script><script defer src="planner.js?v=plan75"></script></html>
