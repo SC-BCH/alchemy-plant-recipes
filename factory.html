@@ -1295,6 +1295,7 @@ function stats(k,fluid){
 }
 function metricText(f,n){
  if(n==null)return '—'
+ if(['each','theory','daily','attain'].includes(f))return n.toLocaleString(en?'en-US':'ja-JP',{maximumFractionDigits:f==='attain'?1:2})+(f==='attain'?'%':'')
  const signed=f==='delta'||f==='net'
  if(f==='delta'&&n!==0&&Math.abs(n)<0.05)return (n>0?'+':'−')+'<0.05%'
  return (signed&&n>0?'+':'')+fmt(n)+(f==='delta'?'%':'')
@@ -1303,8 +1304,40 @@ function sortBtn(f,title,order){
  const on=order[0]===f
  return '<button type="button" class="orderBtn" data-field="'+f+'" aria-pressed="'+on+'">'+title+' <span aria-hidden="true">'+(on?(order[1]===1?'▲':'▼'):'↕')+'</span></button>'
 }
+const isEfficiency=()=>tab<3&&sortPrefs['view'+tab]==='eff'
+function equipmentRates(){
+ const map=new Map()
+ if(!eqName||eqName!==dailyName||legacy)return map
+ for(const [,type,item] of machinesBCH){
+  if(!item||item==='None'||type==='PhantomTempBag'||/Grinder|Extractor|Nursery/.test(type))continue
+  const key=item.replace(/_Alt$/,''),id=type.replace(/_Sym$/,'')
+  if(!map.has(key))map.set(key,new Map())
+  const types=map.get(key)
+  types.set(id,(types.get(id)||0)+1)
+ }
+ return map
+}
+function efficiency(k,m,types){
+ const days=end-start+1
+ const count=types?[...types.values()].reduce((a,b)=>a+b,0):null
+ const daily=series(k,0).every(x=>x!=null)&&m.prod!=null?m.prod/days:null
+ const each=count&&daily!=null?daily/count:null
+ let theory=null
+ if(count&&window.planLevel!=null){
+  let rate=0
+  for(const [id,n] of types){
+   const output=k==='MercuryP'?'Mercury':enNames[k]||k
+   const recipes=localRecipes.filter(r=>r.output===output&&!r.virtual&&r.machine.replaceAll(' ','')===(id==='AetherShaper'?'ArcaneShaper':id))
+   if(recipes.length!==1||!recipes[0].seconds||!recipes[0].quantity){rate=0;break}
+   rate+=n*recipes[0].quantity/recipes[0].seconds
+  }
+  const lv=window.planLevel
+  if(rate>0)theory=rate*1440*(1+Math.min(lv,12)*.25+Math.max(lv-12,0)*.05)/count
+ }
+ return {...m,count,daily,each,theory,attain:theory&&each!=null?100*each/theory:null}
+}
 const isCompare=()=>sortPrefs['view'+tab]===true
-const ledgerKey=()=>('tab'+tab+(isCompare()?'c':'r'))
+const ledgerKey=()=>('tab'+tab+(isEfficiency()?'eff':isCompare()?'c':'r'))
 const primary=()=>tab===2?'prod':'out'
 function redrawSort(){
  const stock=Array.from(document.querySelectorAll('#stocks input'),x=>x.value)
@@ -1314,7 +1347,7 @@ function redrawSort(){
 }
 $('metricView').onclick=e=>{
  const b=e.target.closest('button');if(!b||tab===3)return
- sortPrefs['view'+tab]=b.dataset.view==='compare';saveOrder();redrawSort()
+ sortPrefs['view'+tab]=b.dataset.view==='eff'?'eff':b.dataset.view==='compare';saveOrder();redrawSort()
 }
 $('head').onclick=e=>{
  const b=e.target.closest('[data-field]');if(!b||tab===3)return
@@ -1410,18 +1443,20 @@ $('query').hidden=tab===3;$('filters').hidden=tab!==0;$('fluidfilters').hidden=t
 if(tab>=3){Array.from($('tabs').children).forEach((b,i)=>b.classList.toggle('on',active===i));return tab===4?purchases():finance()}let fluid=tab===1,ids=tab===2?relic:fluid?[...liquid,'STEAM'].filter(k=>$('fluidmode').value==='all'?rows.some(r=>r[k]):total(k,0)>0||total(k,2)>0):($('scope').value==='prod'?groups.flat().filter(k=>total(k,0)>0):sold.filter(k=>$('scope').value==='history'||total(k,1)>0)).filter(k=>!relic.includes(k)&&(!$('category').value||group(k)===$('category').value)),q=$('query').value.toLowerCase()
 if(tab===0&&["mats","allmade","cat","ing"].includes($("scope").value)){ids=[...new Set(rows.slice(start-1,end).flatMap(r=>Object.keys(r)))].filter(k=>k!=="_bad"&&k!=="None"&&total(k,0)>0&&($("scope").value==="cat"?/^Catalyst\d+$/i.test(k):$("scope").value==="ing"?/Ingot(?:_Alt)?$/i.test(k):$("scope").value==="allmade"||materialIDs.has(enNames[k]||k)||materialIDs.has(k))&&(!$("category").value||group(k)===$("category").value))}visible=ids.filter(k=>[k,enNames[k],jpNames[k]].join(' ').toLowerCase().includes(q))
 const compare=isCompare(),t=trSort
-const cols=compare?[['name',t('品目','Item')],['avg',t('日平均生産','Made/day')],['rate',fluid?t('日平均消費','Used/day'):t('日平均販売','Sold/day')],['delta',t('生産前期比','Prod. %')],...(fluid?[['net',t('生産−消費','Net')]]:[])]:[['name',t('品目','Item')],['last',t('最終日生産','Last made')],['sold',fluid?t('最終日消費','Last used'):t('最終日販売','Last sold')],['prod',t('期間生産','Made')],['out',fluid?t('期間消費','Used'):t('期間販売','Sold')]]
-let order=orderFor(ledgerKey(),compare?'avg':primary())
-const measures=new Map(visible.map(k=>[k,stats(k,fluid)]))
+const eff=isEfficiency(),counts=eff?equipmentRates():null
+const cols=eff?[['name',t('品目','Item')],['count',t('設備数','Units')],['prod',t('期間生産','Made')],['daily',t('日平均','Per day')],['each',t('1基/日','Per unit/day')],['theory',t('理論/基/日','Ideal/unit/day')],['attain',t('達成率','Ratio')]]:compare?[['name',t('品目','Item')],['avg',t('日平均生産','Made/day')],['rate',fluid?t('日平均消費','Used/day'):t('日平均販売','Sold/day')],['delta',t('生産前期比','Prod. %')],...(fluid?[['net',t('生産−消費','Net')]]:[])]:[['name',t('品目','Item')],['last',t('最終日生産','Last made')],['sold',fluid?t('最終日消費','Last used'):t('最終日販売','Last sold')],['prod',t('期間生産','Made')],['out',fluid?t('期間消費','Used'):t('期間販売','Sold')]]
+let order=orderFor(ledgerKey(),eff?'prod':compare?'avg':primary())
+const measures=new Map(visible.map(k=>[k,eff?efficiency(k,stats(k,fluid),counts.get(k)):stats(k,fluid)]))
 const noUsage=fluid&&visible.length>0&&visible.every(k=>measures.get(k).out==null)
 if(noUsage&&!compare&&!sortPrefs[ledgerKey()])order=['prod',-1]
 visible.sort((a,b)=>compareVals(measures.get(a)[order[0]],measures.get(b)[order[0]],order[1]))
-$('metricView').innerHTML=['actual','compare'].map((v,i)=>'<button type="button" data-view="'+v+'" aria-pressed="'+(+compare===i)+'">'+(i?t('比較','Compare'):t('実績','Totals'))+'</button>').join('')
+$('metricView').innerHTML=['actual','compare','eff'].map((v,i)=>'<button type="button" data-view="'+v+'" aria-pressed="'+((eff?2:+compare)===i)+'">'+(i===2?t('生産効率','Efficiency'):i?t('比較','Compare'):t('実績','Totals'))+'</button>').join('')
 const span=end-start+1
 $('metricNote').textContent=compare?((start>span?t('生産前期比　','Production vs. ')+(start-span)+'–'+(start-1)+t('日目',''):t('前期間なし','No prior period'))+t('　·　日平均は記録日のみ。前期比は欠測・前期ゼロで —。',' · Averages use recorded days. Missing data or a zero baseline gives —.')+(fluid?t(' 消費ゼロは未記録と区別できないため、差は全日記録時のみ。',' Net requires positive consumption records every day.') :'')):''
 if(noUsage)$('metricNote').textContent=t('消費量の有効な記録がありません。','No reliable consumption records. ')+(!compare&&!sortPrefs[ledgerKey()]?t('生産順で表示しています。','Sorted by production. '):'')+(compare?$('metricNote').textContent:'')
 
 
+if(eff)$('metricNote').textContent=t('推定値。選択期間の生産量を日数と読込時点の設備数で換算。期間中の増減は未反映。理論値は工場効率のみ補正。達成率は実績÷理論。未対応・欠測は —。','Estimates use current equipment counts throughout the period. Theory includes factory speed only. Ratio = actual / ideal. — unavailable.')
 let peaks=[0,fluid?2:1].map(m=>Math.max(1,...visible.map(k=>total(k,m)||0)))
 if(!visible.includes(selected))selected=visible[0]
 Array.from($('tabs').children).forEach((b,i)=>b.classList.toggle('on',active===i))
@@ -1871,6 +1906,7 @@ async function dailySave(){
 }
 function eqSave(name){
  eqName=name
+ if(isEfficiency()&&rows.length)render()
  const pairs=new Map
  for(const [,b,v] of machinesBCH){const key=JSON.stringify([b,v]);pairs.set(key,(pairs.get(key)||0)+1)}
  if(!keep('eq',[name,[...pairs]]))$('machineStatus').textContent+=en?' · Session storage full':'　集計の一時保存に失敗'
@@ -2646,4 +2682,4 @@ dashboard(p)
 }
 for(let key of ['g','p','q','f'])el(key).oninput=draw
 const notice=document.createElement('p');box.prepend(notice);window.liveNotice=s=>{notice.textContent=s;if(sets.length){wrap.hidden=true;hub.classList.remove('quietHub')}};window.receiveLive=g=>{notice.textContent='';if(sets[0]?.live)sets.shift();sets.unshift(g);el('g').replaceChildren();el('p').replaceChildren();periodOpen=false;go(3);hub.classList.toggle('quietHub',!['blocked','reselect'].includes(watchState))};draw();let lang=en;setInterval(()=>{if(lang!==en){lang=en;draw()}},500)
-})()</script><script defer src=html2canvas.min.js></script><script defer src="export.js?v=categories73"></script><script defer src="data.js"></script><script defer src="engine.js"></script><script defer src="machines.js"></script><script defer src="planner.js?v=capacity72"></script></html>
+})()</script><script defer src=html2canvas.min.js></script><script defer src="export.js?v=eff74"></script><script defer src="data.js"></script><script defer src="engine.js"></script><script defer src="machines.js"></script><script defer src="planner.js?v=capacity72"></script></html>
