@@ -59,7 +59,13 @@ function groups(eq,all){
  const sets=[]
  function capture(label,rows,root,eq){
   if(!rows.length)return
-  const copy=root.cloneNode(true)
+  const copy=root.cloneNode(false)
+  if(eq)copy.append(root.querySelector('#machineList').cloneNode(false))
+  else{
+   const shell=root.querySelector('.scroll').cloneNode(false),table=root.querySelector('#items').closest('table').cloneNode(false)
+   table.append(root.querySelector('#head').cloneNode(true),root.querySelector('#items').cloneNode(false))
+   shell.append(table);copy.append(shell)
+  }
   const list=copy.querySelector(eq?'#machineList':'#items')
   const count=rows.reduce((a,x)=>a+Number((x.querySelector('strong')?.textContent||'').replace(/[^0-9]/g,'')),0)
   list.replaceChildren(...rows.map(r=>r.cloneNode(true)))
@@ -154,9 +160,13 @@ button.onclick=()=>{
        part.replaceChildren(header,table)
       }
       for(const img of part.querySelectorAll('img,[data-art]'))img.style.cssText+=';width:38px!important;height:38px!important;object-fit:contain'
-      const canvas=await html2canvas($(eq?'#equipment':'main'),{scale:1.5,windowWidth:1080,logging:false,backgroundColor:'#f5e4c4',ignoreElements:e=>e===box||e===bar||e.tagName==='IFRAME',onclone(doc,node){
+      const source=$(eq?'#equipment':'main')
+      const canvas=await html2canvas(source,{scale:1.5,windowWidth:1080,logging:false,backgroundColor:'#f5e4c4',ignoreElements:e=>document.body.contains(e)&&!e.contains(source),onclone(doc,node){
+       for(const style of document.body.querySelectorAll('style'))doc.head.append(style.cloneNode(true))
        node.replaceChildren(...part.children)
+       const ready=Array.from(node.querySelectorAll("img"),img=>img.decode().catch(()=>{}))
        node.style.cssText='display:block!important;width:1000px!important;box-sizing:border-box!important;max-width:none!important;padding:18px!important;background:#f5e4c4!important;height:auto!important'
+       return Promise.all(ready)
       }})
       if(id!==job)return
       const blob=await new Promise(ok=>canvas.toBlob(ok))
@@ -204,7 +214,7 @@ button.onclick=()=>{
  const canvas=await html2canvas(root,{
  backgroundColor:'#f5e4c4',windowWidth:single?800:share?960:1220,scrollY:0,scrollX:0,
  scale:Math.min(2,Math.sqrt(13500000/(1220*estimated)),15000/estimated),
- logging:false,ignoreElements:e=>e===box||e===bar||e.tagName==='IFRAME',
+ logging:false,ignoreElements:e=>e===box||e===bar||e.tagName==='IFRAME'||(factory&&e.id===(eq?'items':'machineList')),
  onclone(doc,node){
  const all=s=>Array.from(node.querySelectorAll(s))
  const remove=s=>all(s).forEach(e=>e.remove())

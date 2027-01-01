@@ -233,7 +233,7 @@ function render(){
  const routes=filter==='standard'?[]:['normal','advanced'].map((mode,index)=>({index,result:viaPlants(mode)})).filter(x=>x.result)
  const paths=routes.length&&(filter==='alchemy'||(!row.r&&!quick))?'<div><small>'+t('植物からの経路例。適用するとこの品目と共通素材を含む下位工程の製法を置き換えます。','Sample routes from plants. Applying replaces this step and upstream recipes, including shared inputs.')+'</small>'+routeCards(routes)+'</div>':''
  page=Math.min(page,Math.max(0,Math.ceil(visible.length/6)-1))
- const controls='<section><h2>'+t('生産設計','Production planning')+'</h2><p>'+btn(t('工程設計','Plan'),'design',!quick)+btn(t('専用計算機','Calculator'),'quick',quick)+'</p><div class="flex">'+
+ const controls='<section><h2>'+t('生産計画','Production planning')+'</h2><p>'+btn(t('工程設計','Plan'),'design',!quick)+btn(t('専用計算機','Calculator'),'quick',quick)+'</p><div class="flex">'+
  '<label>'+t('① 作りたい品目','① Product')+'<select id="product">'+products.slice().sort((a,b)=>names(a.id).localeCompare(names(b.id),en()?'en':'ja')).map(i=>opt(i.id,names(i.id),target)).join('')+'</select></label>'+
  '<label>'+t('目標数量','Quantity')+'<input id="qty" type="number" min="1" max="1000000000" value="'+qty+'"></label>'+
  '<label>'+t('稼働時間（実分）','Minutes')+'<input id="minutes" type="number" min="0.1" max="1440" step="any" value="'+mins+'"></label>'+
@@ -343,7 +343,7 @@ function sync(){
  if(active){
  nav.querySelectorAll('a').forEach(a=>a.removeAttribute('aria-current'))
  link.setAttribute('aria-current','page')
- document.title=t('BCH | 生産設計','BCH | Production planning')
+ document.title=t('BCH | 生産計画','BCH | Production planning')
  render()
  }
 }
